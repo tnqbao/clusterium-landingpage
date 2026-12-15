@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Clusterium is a self-hosted, read-only Kubernetes topology explorer.">
+<title>Clusterium — Kubernetes topology in 3D</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header><div class="nav-inner">
+<a class="brand" href="./"><img src="assets/icon.png" width="32" height="32" alt="">Clusterium</a>
+<nav aria-label="Main navigation"><a href="#quick-start">Get started</a><a href="#demo">Demo</a><a href="#documentation">Docs</a><a class="version" href="https://github.com/tnqbao/clusterium/releases/tag/v1.0.0">v1.0.0</a><a class="github" href="https://github.com/tnqbao/clusterium">GitHub ↗</a></nav>
+</div></header>
+<div class="layout">
+<aside class="sidebar"><nav aria-label="On this page">
+<p class="nav-label">Overview</p><a href="#content">What is Clusterium?</a><a href="#demo">Demo</a><a href="#map">Read the map</a>
+<p class="nav-label">Get started</p><a href="#quick-start">Installation</a><a href="#open-map">Open the map</a><a href="#traffic">Network observation</a>
+<p class="nav-label">Resources</p><a href="#architecture">Architecture</a><a href="#documentation">References</a><a href="https://github.com/tnqbao/clusterium/issues">Issues ↗</a>
+</nav></aside>
+<main id="content">
+<section class="intro" aria-labelledby="title">
+<p class="release-line"><a href="https://github.com/tnqbao/clusterium/releases/tag/v1.0.0">Version 1.0.0</a> · December 15, 2026</p>
+<h1 id="title">Explore Kubernetes<br>as a 3D city.</h1>
+<p class="lede">Clusterium is a self-hosted, read-only topology explorer for Kubernetes. See where Pods are placed, inspect workloads, and follow changes in your cluster.</p>
+<div class="actions"><a class="button primary" href="#quick-start">Get started →</a><a class="button" href="https://clusterium.gauas.com/test">Try the sample gallery ↗</a><a class="plain" href="https://github.com/tnqbao/clusterium">Source code ↗</a></div>
+<p class="muted gallery-note">The gallery uses sample assets, not a connection to your cluster.</p>
+<figure><img class="product-shot" src="assets/topology.png" alt="Clusterium v1.0.0 showing six Pods on worker-east, including PostgreSQL, Kafka, Redis, RabbitMQ and MinIO" width="2112" height="1230" fetchpriority="high"><figcaption>Clusterium v1.0.0 · Pods grouped by node, PostgreSQL selected in the inspector. Sample cluster.</figcaption></figure>
+</section>
+<section id="demo"><h2>Demo</h2><p>Watch a simulated Pod enter CrashLoopBackOff and a Deployment replace it. The map reflects the replacement as it is scheduled and becomes Ready.</p>
+<figure><video controls playsinline preload="none" poster="assets/topology.png" aria-label="13-second simulated Pod crash and rollout demonstration"><source src="assets/rollout.mp4" type="video/mp4"><a href="assets/rollout.mp4">Download the demonstration</a></video><figcaption>Recorded demonstration · 13 seconds · simulated cluster. <a href="https://github.com/tnqbao/clusterium/releases/download/v1.0.0/clusterium-v1-demo.mp4">Download MP4 ↗</a></figcaption></figure></section>
+<section id="map"><h2>Read the map</h2><dl class="definitions">
+<div><dt>Placement</dt><dd>Nodes become islands and Pods become buildings. Switch between node and namespace views to see where replicas actually run.</dd></div>
+<div><dt>Pod lifecycle</dt><dd>A yellow clock marks Pending; a red exclamation point marks a failure such as CrashLoopBackOff. Select a Pod to inspect it.</dd></div>
+<div><dt>Functional models</dt><dd>Recognize the PostgreSQL warehouse, RabbitMQ sorting depot, Kafka railway terminal and CoreDNS directory. Switch between Simple and Detailed, or customize display preferences locally.</dd></div>
+<div><dt>Inventory</dt><dd>The map displays up to 120 models at once. Use Inventory to browse additional resources or work without WebGL.</dd></div>
+</dl><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/docs/asset-catalog.md">Read the asset catalog →</a></section>
+<section id="quick-start"><div class="section-heading"><h2>Quick start</h2><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/docs/install.md">Full installation guide ↗</a></div>
+<p>Install a single Core with the embedded UI, without node agents. Requires Linux/amd64 nodes, kubectl, and permission to create workloads and cluster-wide read-only RBAC.</p>
+<div class="step"><span class="step-number">1</span><div><h3>Check the target cluster</h3><div class="code"><button class="copy" type="button" aria-label="Copy context command">Copy</button><pre><code>kubectl config current-context</code></pre></div></div></div>
+<div class="step"><span class="step-number">2</span><div><h3>Choose one installer</h3>
+<div class="install"><div class="tab-list" role="tablist" aria-label="Installation methods" hidden>
+<button type="button" role="tab" id="tab-helm" aria-controls="panel-helm" aria-selected="true">Helm</button><button type="button" role="tab" id="tab-yaml" aria-controls="panel-yaml" aria-selected="false" tabindex="-1">Kubernetes YAML</button><button type="button" role="tab" id="tab-argo" aria-controls="panel-argo" aria-selected="false" tabindex="-1">Argo CD</button></div>
+<div id="panel-helm" class="install-panel" aria-labelledby="tab-helm"><h4>Helm</h4><p>With Helm 3 installed:</p><div class="code"><button class="copy" type="button" aria-label="Copy Helm install command">Copy</button><pre><code>helm upgrade --install clusterium \
+  https://github.com/tnqbao/clusterium/releases/download/v1.0.0/clusterium-1.0.0.tgz \
+  --namespace clusterium --create-namespace \
+  --set agent.enabled=false --wait</code></pre></div></div>
+<div id="panel-yaml" class="install-panel" aria-labelledby="tab-yaml"><h4>Kubernetes YAML</h4><p>Apply the discovery-only release manifest:</p><div class="code"><button class="copy" type="button" aria-label="Copy Kubernetes install command">Copy</button><pre><code>kubectl apply -f https://github.com/tnqbao/clusterium/releases/download/v1.0.0/install.yaml</code></pre></div></div>
+<div id="panel-argo" class="install-panel" aria-labelledby="tab-argo"><h4>Argo CD</h4><p>Requires an existing Argo CD installation in the argocd namespace. Review the Application target before syncing.</p><div class="code"><button class="copy" type="button" aria-label="Copy Argo CD commands">Copy</button><pre><code>kubectl apply -f https://github.com/tnqbao/clusterium/releases/download/v1.0.0/application.yaml
+argocd app sync clusterium</code></pre></div></div>
+</div></div></div>
+<div class="step" id="open-map"><span class="step-number">3</span><div><h3>Open the map</h3><div class="code"><button class="copy" type="button" aria-label="Copy port-forward commands">Copy</button><pre><code>kubectl -n clusterium rollout status deployment/clusterium-core
+kubectl -n clusterium port-forward --address 127.0.0.1 svc/clusterium-core 8080:8080</code></pre></div><p>Open <a href="http://127.0.0.1:8080/">localhost:8080</a>, then select <strong>Pods → By node</strong>.</p></div></div>
+<aside class="callout"><strong>Security note</strong><p>Core has no built-in user authentication. Keep the dashboard and API private or behind an authenticated proxy. Read-only access still reveals cluster metadata.</p></aside>
+<p class="muted">Offline installation and checksums: <a href="https://github.com/tnqbao/clusterium/releases/tag/v1.0.0">release files ↗</a>.</p></section>
+<section id="traffic"><h2>Observe network traffic <span class="optional">Optional</span></h2><p>The Linux eBPF Agent observes outbound TCP/UDP metadata. Vehicles represent newly observed flows, not guessed backend connections, application payloads, or latency measurements. Discovery-only mode does not invent traffic.</p><p>After installing with Helm, enable the agent with <code>--set agent.enabled=true</code>. Check cgroup v2, kernel capabilities, certificate handling and admission policies first.</p><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/docs/telemetry-limitations.md">Capture requirements and limitations →</a></section>
+<section id="architecture"><h2>Architecture</h2><div class="architecture" aria-label="Kubernetes API and optional node Agent send data to Go Core, which serves the 3D map">
+<div><strong>Kubernetes API</strong><small>get / list / watch</small><hr><strong>eBPF Agent (optional)</strong><small>Passive L3/L4 metadata</small></div><span class="arrow" aria-hidden="true">→</span><div><strong>Go Core</strong><small>Bounded in-memory topology</small><small>TLS gRPC · REST · WebSocket</small></div><span class="arrow" aria-hidden="true">→</span><div><strong>Web UI</strong><small>Next.js · Three.js</small><small>3D topology &amp; inventory</small></div></div><p>Core discovers allowlisted resources, without requesting Secrets. State is in memory; no external database or message broker is required.</p><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/docs/architecture.md">Architecture details →</a></section>
+<section id="documentation"><h2>Documentation &amp; references</h2><div class="reference-grid">
+<div><h3>Operate</h3><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/docs/install.md">Installation guide</a><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/docs/configuration.md">Configuration</a><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/deploy/helm/clusterium/values.yaml">Helm values</a><a href="https://github.com/tnqbao/clusterium/releases">Releases &amp; downloads</a></div>
+<div><h3>Integrate</h3><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/backend/api/openapi/clusterium.yaml">REST API / OpenAPI</a><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/docs/stream.md">WebSocket protocol</a><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/backend/api/proto/v1/telemetry.proto">Telemetry protocol</a><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/docs/asset-catalog.md">Asset catalog</a></div>
+<div><h3>Contribute</h3><a href="https://github.com/tnqbao/clusterium">Source repository</a><a href="https://github.com/tnqbao/clusterium/issues/new">Report an issue</a><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/RULE_MUST_FOLLOW.md">Engineering rules</a><a href="https://github.com/tnqbao/clusterium/blob/v1.0.0/TODO.md">Verification checklist</a></div>
+</div></section>
+<footer><span>Clusterium · v1.0.0</span><a href="https://github.com/tnqbao/clusterium-landingpage">Website source ↗</a><a href="https://github.com/tnqbao/clusterium">Project on GitHub ↗</a></footer>
+</main></div>
+<div id="copy-status" class="sr-only" role="status" aria-live="polite"></div>
+</body></html>
