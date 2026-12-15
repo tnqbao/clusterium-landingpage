@@ -44,6 +44,8 @@ export interface CityProps {
   language?: MapLanguage;
   baseline?: number;
   assetStyle?: AssetStyle;
+  presentation?: "blueprint";
+  autoOrbit?: boolean;
 }
 
 const GROUND_Y = 1.615;
@@ -339,7 +341,7 @@ const componentAssets: Readonly<Record<string, string>> = {
   'kube-apiserver': 'kube-apiserver', etcd: 'etcd-vault',
 };
 
-export default function City({ entities, selected, onSelect, filterKey, preferredMode, resourceKind = "pod", systemPods = EMPTY_SYSTEM_PODS, observations, podStarts, telemetryLive = false, showTraffic = true, language = "en", baseline = 0, assetStyle = "detailed" }: CityProps): React.ReactElement {
+export default function City({ entities, selected, onSelect, filterKey, preferredMode, resourceKind = "pod", systemPods = EMPTY_SYSTEM_PODS, observations, podStarts, telemetryLive = false, showTraffic = true, language = "en", baseline = 0, assetStyle = "detailed", presentation, autoOrbit = false }: CityProps): React.ReactElement {
   const t = (label: string) => mapText(language, label);
   const groupMode = groupModeForResource(resourceKind, preferredMode);
 
@@ -383,6 +385,12 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
   const consumedStarts = useRef(podStarts);
   const trafficPositions = useRef('');
   selectedRef.current = selected;
+  const orbitRef = useRef(autoOrbit);
+  orbitRef.current = autoOrbit;
+  const orbitInterrupted = useRef(false);
+  useEffect(() => {
+    if (autoOrbit) { orbitInterrupted.current = false; engineRef.current?.requestFrame(); }
+  }, [autoOrbit]);
   const reducedMotionRef = useRef(reducedMotion);
   reducedMotionRef.current = reducedMotion || paused;
 
@@ -536,7 +544,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: presentation === 'blueprint', powerPreference: 'high-performance' });
     } catch {
       setWebglUnavailable(true);
       return;
@@ -554,7 +562,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
 
     // Light sea / warm island town palette.
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#336f79');
+    scene.background = presentation === 'blueprint' ? null : new THREE.Color('#336f79');
 
     const camera = new THREE.OrthographicCamera(-65, 65, 45, -45, -300, 1600);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -576,7 +584,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
     const water = new THREE.Mesh(waterGeo, waterMat);
     water.rotation.x = -Math.PI / 2;
     water.position.y = 0.12;
-    scene.add(water);
+    if (presentation !== "blueprint") scene.add(water);
 
     const islandsGroup = new THREE.Group();
     const propsGroup = new THREE.Group();
@@ -777,7 +785,8 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
           const halfSpanX = Math.max(0.05, (maxX - minX) / 2);
           const halfSpanY = Math.max(0.05, (maxY - minY) / 2);
           const extent = Math.max(halfSpanX, halfSpanY);
-          camera.zoom = THREE.MathUtils.clamp(0.86 / extent, controls.minZoom, controls.maxZoom);
+          const fitMargin = presentation === "blueprint" && boxes.length === 1 ? 1.03 : 0.86;
+          camera.zoom = THREE.MathUtils.clamp(fitMargin / extent, controls.minZoom, controls.maxZoom);
         } else {
           camera.zoom = 1;
         }
@@ -841,6 +850,8 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
 
     let lastSelected: string | null = null;
     let pulseUntil = 0;
+    let lastFrameTime = 0;
+    const orbitAxis = new THREE.Vector3(0, 1, 0);
     const tick = (now: number) => {
       rafId = 0;
       if (engine.disposed) return;
@@ -875,6 +886,12 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
       const activeTraffic = String(engine.trips.activeCount);
       if (renderer.domElement.dataset.activeTraffic !== activeTraffic) renderer.domElement.dataset.activeTraffic = activeTraffic;
       controls.enableDamping = !reducedMotionRef.current;
+      const orbiting = orbitRef.current && !orbitInterrupted.current && !reducedMotionRef.current && !document.hidden;
+      if (orbiting && lastFrameTime > 0) {
+        const angle = Math.min(now - lastFrameTime, 50) * 0.000045;
+        camera.position.sub(controls.target).applyAxisAngle(orbitAxis, angle).add(controls.target);
+      }
+      lastFrameTime = now;
       const dampingMoved = runControlsUpdate();
 
       const uid = selectedRef.current;
@@ -895,12 +912,13 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
       projectOverlayLabels();
       engine.needsRender = false;
 
-      if ((dampingMoved || pulsing || trafficMoving || constructing) && !rafId && !engine.disposed) {
+      if ((orbiting || dampingMoved || pulsing || trafficMoving || constructing) && !rafId && !engine.disposed) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
 
     controls.addEventListener('start', () => {
+      orbitInterrupted.current = true;
       engine.manuallyZoomed = true;
     });
     controls.addEventListener('change', () => {
@@ -1533,7 +1551,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
         width: '100%',
         height: '100%',
         overflow: 'hidden',
-        background: '#d8edf0',
+        background: presentation === 'blueprint' ? 'transparent' : '#d8edf0',
         fontFamily: 'system-ui, -apple-system, sans-serif',
         userSelect: 'none',
       }}

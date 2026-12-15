@@ -1,59 +1,65 @@
 import Link from "next/link";
-import { Navigation } from "./nav";
 import { Install } from "./install";
-import { FeatureIcon, GitHubIcon } from "./icons";
+import { GitHubIcon } from "./icons";
 import { LandingMotion } from "./landing-motion";
 import { HeroCity } from "./hero-city";
-import { FeatureVisual } from "./feature-visuals";
-import "./landing-motion.css";
+import "./field-notes.css";
 import { docs, release, repository } from "../src/site";
+
+function HowItWorks() {
+  return <section id="features" className="field-container field-section how-section">
+    <p className="field-kicker">003 / HOW IT WORKS</p>
+    <h2>Objects become places.</h2>
+    <div className="how-grid">
+      <article data-reveal="">
+        <span className="field-kicker">01</span>
+        <div className="how-diagram resource-diagram" aria-hidden="true">{["Node","Pod","Service"].map(name => <div key={name}><i>{name[0]}</i><span>{name}</span></div>)}</div>
+        <h3>Discover</h3><p>Kubernetes API: get, list, watch.<br/>Allowlisted inventory; no Secret requests.</p>
+      </article>
+      <article data-reveal="">
+        <span className="field-kicker">02</span>
+        <div className="how-diagram cube-diagram" aria-hidden="true">{[0,1,2].map(i => <svg key={i} viewBox="0 0 64 72" fill="none"><path d="M32 3 62 20v34L32 71 2 54V20L32 3ZM2 20l30 17 30-17M32 37v34"/></svg>)}</div>
+        <h3>Classify</h3><p>Resource metadata selects a 3D asset.<br/>Nodes, Pods and workload identity.</p>
+      </article>
+      <article data-reveal="">
+        <span className="field-kicker">03</span>
+        <div className="how-diagram flow-diagram" aria-hidden="true"><span>GO CORE</span><div className="flow-wire"><small>WS</small><i/></div><span>WEB UI</span></div>
+        <h3>Explore</h3><p>Go Core serves topology via REST / WS.<br/>Optional eBPF observes L3/L4 metadata.</p>
+      </article>
+    </div>
+  </section>;
+}
+
 export default function Home() {
-  return <>
-    <Navigation />
+  return <div className="field-site">
+    <header className="field-container field-header">
+      <Link href="/" className="field-brand"><img src="/icon.png" width={41} height={41} alt=""/> <strong>Clusterium</strong><span>V1.0.0</span></Link>
+      <nav aria-label="Main navigation"><Link href="/" aria-current="page">Overview</Link><Link href="/demo">Demo</Link><a href={docs+"install.md"}>Docs</a><a href={release}>Releases</a></nav>
+      <a className="github-link field-github" href={repository}><GitHubIcon/> GitHub <span>→</span></a>
+    </header>
     <main className="landing-page">
       <LandingMotion/>
-      <section className="hero hero-v3 container">
-        <div className="hero-copy">
-          <a href={release} className="release-note"><span>RELEASE</span> Clusterium v1.0.0 <b>→</b></a>
-          <h1>Kubernetes.<br/><span>In a new dimension.</span></h1>
-          <p>Turn your cluster into an interactive 3D city. See where Pods run, recognize your infrastructure, and watch workloads change in real time.</p>
-          <div className="actions"><Link href="/demo" className="button primary">Try interactive demo <span>↗</span></Link><a href="#quick-start" className="button secondary">Get started <span>→</span></a></div>
-          <div className="hero-meta"><span>Self-hosted</span><i/><span>Read-only discovery</span><i/><span>No external database</span></div>
-          <div className="hero-code"><span>$</span><code>helm upgrade --install clusterium …</code><a href="#quick-start">Quick start →</a></div>
+      <HeroCity/>
+      <HowItWorks/>
+      <section id="quick-start" className="field-container field-section field-install">
+        <div className="install-intro" data-reveal="">
+          <p className="field-kicker">004 / GET STARTED</p>
+          <h2>Bring your own<br/>cluster.</h2>
+          <p>Start in discovery-only mode.<br/>Install with Helm, YAML or Argo CD.</p>
+          <a href={docs+"install.md"}>Read installation guide ↗</a>
+          <details className="install-requirements"><summary>Requirements &amp; security</summary><p>Linux/amd64, kubectl and permission to create workloads and cluster-scoped read-only RBAC. Core has no built-in user authentication. Keep it private or behind an authenticated proxy.</p></details>
         </div>
-        <HeroCity/>
+        <Install/>
       </section>
-      <div className="stack-band"><div className="container stack-inner"><span>BUILT WITH</span><span>Go</span><span>Kubernetes</span><span>eBPF</span><span>Three.js</span><span>Next.js</span><a href={docs+"architecture.md"}>Architecture ↗</a></div></div>
-      <section id="features" className="section container">
-        <div className="section-heading" data-reveal=""><p className="eyebrow">01 / Topology</p><h2>More than a dashboard.</h2><p>Every island, building and connection represents a Kubernetes concept. Explore the actual placement and lifecycle of your workloads.</p></div>
-        <div className="feature-grid">
-          <article data-reveal="" className="feature-1"><span className="feature-icon"><FeatureIcon kind="nodes"/></span><span className="feature-index">01</span><h3>Nodes and namespaces</h3><p>Group resources into islands. Select Pods to inspect their namespace, node and lifecycle state.</p><FeatureVisual kind="nodes"/></article>
-          <article data-reveal="" className="feature-2"><span className="feature-icon"><FeatureIcon kind="models"/></span><span className="feature-index">02</span><h3>Recognizable workloads</h3><p>PostgreSQL warehouses, Kafka rail terminals, Redis depots and a functional model catalog.</p><FeatureVisual kind="models"/></article>
-          <article data-reveal="" className="feature-3"><span className="feature-icon"><FeatureIcon kind="lifecycle"/></span><span className="feature-index">03</span><h3>Pod lifecycle</h3><p>See Pending and failed Pods, and watch a replacement appear as its rollout progresses.</p><FeatureVisual kind="lifecycle"/></article>
-          <article data-reveal="" className="feature-4"><span className="feature-icon"><FeatureIcon kind="traffic"/></span><span className="feature-index">04</span><h3>Observed traffic</h3><p>Optional passive eBPF observation shows TCP/UDP metadata, not guessed destinations or packet payloads.</p><FeatureVisual kind="traffic"/></article>
-        </div>
-      </section>
-      <section className="section demo-section">
-        <div className="container split">
-          <div className="section-heading" data-reveal=""><p className="eyebrow">02 / Interactive demo</p><h2>Explore before<br/>you install.</h2><p>Try the original 3D renderer with an isolated sample cluster. Rotate the camera, inspect a Pod, change grouping and simulate a failed workload recovering.</p><Link href="/demo" className="button primary">Open demo ↗</Link><p className="fine">No account, kubeconfig or cluster connection required.</p></div>
-          <figure className="video-frame" data-reveal=""><video controls playsInline preload="none" poster="/media/topology.png" aria-label="Simulated Pod crash and rollout recording"><source src="/media/rollout.mp4" type="video/mp4"/></video><figcaption>13-second recording · simulated Pod crash and replacement</figcaption></figure>
-        </div>
-      </section>
-      <section className="section container">
-        <div className="section-heading" data-reveal=""><p className="eyebrow">03 / Architecture</p><h2>Built for your cluster.</h2><p>Self-hosted. Bounded in-memory state. No separate database or message broker.</p></div>
-        <div className="architecture" data-reveal=""><div><small>INPUT</small><h3>Kubernetes API</h3><p>get / list / watch</p><hr/><h3>eBPF Agent</h3><p>Optional Linux node telemetry</p></div><span className="architecture-connector" aria-hidden="true"><i/></span><div><small>CORE</small><h3>Go</h3><p>Topology &amp; classification</p><p>TLS gRPC · REST · WebSocket</p></div><span className="architecture-connector" aria-hidden="true"><i/></span><div><small>VIEW</small><h3>Web workspace</h3><p>Next.js · Three.js</p><p>Map &amp; inventory</p></div></div>
-        <a className="text-link" href={docs+"architecture.md"}>Explore architecture ↗</a>
-      </section>
-      <section id="quick-start" className="section install-section">
-        <div className="container install-layout"><div className="section-heading" data-reveal=""><p className="eyebrow">04 / Quick start</p><h2>Run it on<br/>your cluster.</h2><p>Start in discovery-only mode. Requires Linux/amd64 nodes, kubectl and permission to install workloads and cluster-scoped read-only RBAC.</p><a className="text-link" href={docs+"install.md"}>Full installation guide ↗</a><aside className="security"><strong>Keep the workspace private.</strong><p>Core has no built-in user authentication. Use local port-forwarding or an authenticated proxy.</p></aside></div><Install/></div>
-      </section>
-      <section id="references" className="section container"><div className="section-heading" data-reveal=""><p className="eyebrow">05 / Resources</p><h2>Build with Clusterium.</h2></div><div className="resource-grid" data-reveal="">
-        <div><h3>Documentation</h3><a href={docs+"install.md"}>Installation ↗</a><a href={docs+"configuration.md"}>Configuration ↗</a><a href={docs+"asset-catalog.md"}>Asset catalog ↗</a></div>
-        <div><h3>Developers</h3><a href={repository+"/blob/v1.0.0/backend/api/openapi/clusterium.yaml"}>API reference ↗</a><a href={docs+"stream.md"}>WebSocket protocol ↗</a><a href={docs+"telemetry-limitations.md"}>Telemetry limitations ↗</a></div>
-        <div><h3>Project</h3><a href={repository}>Source code ↗</a><a href={release}>Releases ↗</a><a href={repository+"/issues"}>Issues &amp; contributions ↗</a></div>
-      </div></section>
-      <section className="community-band"><div className="container community-inner" data-reveal=""><div><p className="eyebrow">OPEN DEVELOPMENT</p><h2>Make the map better.</h2><p>Explore the source, report a bug, or contribute a new workload model.</p></div><div className="community-actions"><a className="button" href={repository}><GitHubIcon/> View source ↗</a><a href={repository+"/issues"}>Open an issue →</a></div></div></section>
     </main>
-    <footer className="container footer"><span>Clusterium <small>v1.0.0</small></span><a href="https://github.com/tnqbao/clusterium-landingpage">Website source ↗</a><a className="footer-github" href={repository}><GitHubIcon/> GitHub ↗</a></footer>
-  </>;
+    <footer id="references" className="field-container field-footer">
+      <div className="footer-columns">
+        <div className="footer-about"><Link href="/">Clusterium</Link><p>A self-hosted Kubernetes topology explorer.</p></div>
+        <div><h3>DOCUMENTATION</h3><a href={docs+"install.md"}>Installation ↗</a><a href={docs+"architecture.md"}>Architecture ↗</a><a href={repository+"/blob/v1.0.0/backend/api/openapi/clusterium.yaml"}>API reference ↗</a></div>
+        <div><h3>DEVELOPMENT</h3><a href={repository}>GitHub repository ↗</a><a href={release}>Releases ↗</a><a href={repository+"/issues"}>Report an issue ↗</a></div>
+        <div><h3>EXPERIENCE</h3><Link href="/demo">Interactive demo ↗</Link><a href={docs+"asset-catalog.md"}>Asset catalog ↗</a><a href={docs+"telemetry-limitations.md"}>Telemetry limits ↗</a></div>
+      </div>
+      <div className="footer-colophon"><a href="https://github.com/tnqbao/clusterium-landingpage">CLUSTERIUM / WEBSITE SOURCE ↗</a><span>FIELD NOTES — 01</span></div>
+    </footer>
+  </div>;
 }

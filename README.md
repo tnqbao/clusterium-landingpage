@@ -1,6 +1,6 @@
 # Clusterium website
 
-Landing page and interactive 3D demonstration of [Clusterium](https://github.com/tnqbao/clusterium), built with Next.js App Router, TypeScript and the original Three.js renderer.
+Field Notes landing page and interactive 3D demonstration of [Clusterium](https://github.com/tnqbao/clusterium), built with Next.js App Router, TypeScript and the original Three.js renderer.
 
 ![Landing page](docs/preview.jpg)
 
@@ -41,14 +41,14 @@ python3 -m http.server 4173 --directory out --bind 127.0.0.1
 python3 tests/browser_smoke.py
 ```
 
-CI verifies both static pages, real WebGL model loads, the hero lifecycle playback and pause, reduced-motion and no-JavaScript fallback, filters, selection, media, copy commands, responsive viewports and the absence of external network or WebSocket requests.
+CI verifies both static pages, transparent blueprint rendering, real WebGL model loads, camera orbit and pause, lifecycle playback and pause, reduced-motion and no-JavaScript fallback, filters, selection, media, copy commands, responsive viewports and the absence of external network or WebSocket requests.
 
 ## Demo boundary and upstream provenance
 
 - `/demo/` uses local, explicitly simulated Kubernetes entities from `src/demo-fixture.ts`. It never connects to a live Kubernetes cluster and does not display invented measured traffic.
-- `src/clusterium/` vendors the renderer, layout, model-loading, traffic geometry and wire types from upstream develop commit `e51eb98619c45b12d1a9b850efb716e83cada94e` (v1.0.0 release documentation, PR #52). Local changes are manifest and public-asset paths only. No ClusterClient is instantiated.
+- `src/clusterium/` vendors the renderer, layout, model-loading, traffic geometry and wire types from upstream develop commit `e51eb98619c45b12d1a9b850efb716e83cada94e` (v1.0.0 release documentation, PR #52). Local changes include manifest and public-asset paths and an optional blueprint presentation mode with transparent background, adjusted camera fit and pausable slow orbit. The full demo retains the original presentation. No ClusterClient is instantiated.
 - `public/models/`, `public/icon.png` and `public/media/` contain the original upstream GLBs, icon, screenshot and 13-second recording. The page's installation links are pinned to v1.0.0.
-- The landing page is statically rendered with a recorded fallback; its compact 3D preview dynamically loads the original renderer when in view. The bounded local lifecycle sequence plays once, pauses outside the viewport or in a hidden tab, and supports manual stage controls. Reduced-motion and no-JavaScript users receive the recorded preview. The full /demo/ workspace remains independently accessible. Neither preview contacts a cluster.
+- The Field Notes landing page follows the approved ivory/cobalt editorial design. It is statically rendered with a recorded island fallback; the blueprint dynamically loads real GLBs when in view. Slow camera orbit stops outside the viewport, in a hidden tab, on direct camera interaction or when paused. The separately controlled local lifecycle sequence plays on request, pauses when both the map and timeline are offscreen or the tab is hidden, and supports direct stage selection. Reduced-motion and no-JavaScript users receive the recorded preview. The full /demo/ workspace remains independently accessible. Neither preview contacts a cluster.
 - This project does not assert an upstream software license on behalf of its author. Refer to upstream for its terms.
 
 When updating, review the upstream model catalog, renderer, release artifacts, security notes and demo fixture together.

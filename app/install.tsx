@@ -24,9 +24,10 @@ function Command({ command }: { command: string }) {
 export function Install() {
   const [method, setMethod] = useState(0);
   const current = installMethods[method];
-  return <div className="install-steps">
-    <div className="step"><span>01</span><div><h3>Check your context</h3><Command command="kubectl config current-context" /></div></div>
-    <div className="step"><span>02</span><div><h3>Choose an installer</h3><div className="install-tabs" role="group" aria-label="Installation methods">{installMethods.map((m, i) => <button type="button" key={m.name} aria-pressed={method === i} onClick={() => setMethod(i)}>{m.name}</button>)}</div><p>{current.description}</p><Command command={current.command} /></div></div>
-    <div className="step"><span>03</span><div><h3>Open the map</h3><Command command={openMap} /><p>Open <a href="http://127.0.0.1:8080/">localhost:8080</a> and select Pods → By node.</p></div></div>
+  return <div className="field-terminal">
+    <div className="install-tabs" role="group" aria-label="Installation methods">{installMethods.map((m, i) => <button type="button" key={m.name} aria-pressed={method === i} onClick={() => setMethod(i)}>{m.name}</button>)}</div>
+    <div className="terminal-body"><Command command={current.command}/><p className="terminal-note">{current.description} Review context and RBAC before installing.</p>
+      <details className="terminal-steps"><summary>Check context &amp; open the map</summary><h3>Before installing</h3><Command command="kubectl config current-context"/><h3>After installation</h3><Command command={openMap}/><p>Open <a href="http://127.0.0.1:8080/">localhost:8080</a> and select Pods → By node.</p></details>
+    </div>
   </div>;
 }
