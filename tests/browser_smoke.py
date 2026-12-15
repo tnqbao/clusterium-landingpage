@@ -20,6 +20,31 @@ with sync_playwright() as p:
     assert page.locator(".product-frame img").evaluate("(img) => img.complete && img.naturalWidth === 2112")
     assert not model_loads, "Landing page unexpectedly loaded WebGL models"
     assert not page.get_by_text("Trusted by", exact=False).count()
+    expect(page.locator("header .github-link svg path")).to_have_count(1)
+    assert page.locator("header .github-link").get_attribute("href") == "https://github.com/tnqbao/clusterium"
+    assert page.locator(".network-packets").evaluate("(e) => getComputedStyle(e).animationName") == "network-flow"
+    page.locator("#features .feature-grid").scroll_into_view_if_needed()
+    expect(page.locator("#features .feature-1")).to_have_attribute("data-entered", "true")
+    page.locator(".architecture").scroll_into_view_if_needed()
+    expect(page.locator(".architecture")).to_have_attribute("data-entered", "true")
+    assert page.locator(".architecture-connector i").first.evaluate("(e) => getComputedStyle(e).animationName") == "connector-flow"
+    page.wait_for_timeout(700)
+    page.locator("#features .feature-1").hover()
+    page.wait_for_timeout(300)
+    assert page.locator("#features .feature-1").evaluate("(e) => getComputedStyle(e).transform") != "none"
+    reduced = browser.new_context(reduced_motion="reduce")
+    reduced_page = reduced.new_page()
+    reduced_page.goto(BASE, wait_until="networkidle")
+    assert reduced_page.locator(".network-packets").evaluate("(e) => getComputedStyle(e).animationName") == "none"
+    reduced_page.locator("#features .feature-grid").scroll_into_view_if_needed()
+    assert not reduced_page.locator("#features .feature-1").get_attribute("data-entered")
+    expect(reduced_page.get_by_role("heading", name="Nodes and namespaces")).to_be_visible()
+    reduced.close()
+    fallback = browser.new_context(java_script_enabled=False)
+    fallback_page = fallback.new_page()
+    fallback_page.goto(BASE)
+    expect(fallback_page.get_by_role("heading", name="Nodes and namespaces")).to_be_visible()
+    fallback.close()
     page.get_by_role("button", name="YAML", exact=True).click()
     expect(page.locator(".command code").nth(1)).to_contain_text("/install.yaml")
     page.get_by_role("button", name="Copy command").nth(1).click()
@@ -36,6 +61,7 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Home overflow at {width}"
     page.set_viewport_size({"width": 1440, "height": 1000})
     page.evaluate("scrollTo(0, 0)")
+    page.wait_for_timeout(700)
     screenshot_dir = os.environ.get("SCREENSHOT_DIR")
     if screenshot_dir:
         path = Path(screenshot_dir); path.mkdir(parents=True, exist_ok=True)

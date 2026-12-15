@@ -48,3 +48,10 @@
   border-width: 0 2px 2px 0;
 }
 .pod-pin:hover, .pod-pin:focus-visible { outline: 2px solid #10232c; outline-offset: 2px; }
+
+/* Shared navigation: brand mark stays visible on both routes. */
+.github-link,.footer-github{display:inline-flex;align-items:center;gap:8px}
+.github-link{transition:background-color .2s,border-color .2s,color .2s}
+.github-link svg,.footer-github svg{flex:none}
+.github-link:hover{background:#172b32;color:#fff;border-color:#172b32;text-decoration:none}
+.footer-github svg{width:16px;height:16px}
