@@ -17,6 +17,8 @@ with sync_playwright() as p:
     page.on("websocket", lambda ws: sockets.append(ws.url))
     page.goto(BASE, wait_until="networkidle")
     expect(page.get_by_role("heading", level=1)).to_contain_text("Kubernetes")
+    expect(page.locator(".field-brand span")).to_have_text("V1.1.2")
+    expect(page.locator(".command code").first).to_contain_text("clusterium-1.1.2.tgz")
     assert not page.get_by_text("Trusted by", exact=False).count()
     expect(page.locator("header .github-link svg path")).to_have_count(1)
     assert page.locator("header .github-link").get_attribute("href") == "https://github.com/tnqbao/clusterium"
@@ -46,6 +48,14 @@ with sync_playwright() as p:
     page.locator(".city-timeline button").nth(2).click()
     expect(page.locator(".city-timeline button[aria-current=step] strong")).to_have_text("Pending")
     page.locator(".city-timeline button").nth(3).click()
+    expect(page.locator(".hero-map canvas")).to_have_attribute("data-active-assemblies", "1", timeout=10000)
+    expect(page.locator(".hero-map canvas")).to_have_attribute("data-active-assemblies", "0", timeout=12000)
+    page.locator(".city-timeline button").nth(4).click()
+    expect(page.locator(".ready-count")).to_have_text("06 READY")
+    page.locator(".city-timeline button").nth(5).click()
+    expect(page.locator(".hero-map canvas")).to_have_attribute("data-active-dismantles", "1", timeout=10000)
+    expect(page.locator(".hero-map canvas")).to_have_attribute("data-active-dismantles", "0", timeout=12000)
+    page.locator(".city-timeline button").nth(6).click()
     expect(page.locator(".ready-count")).to_have_text("06 READY")
     page.locator(".city-timeline button").nth(0).click()
     assert len(model_loads) >= 4, model_loads
@@ -78,7 +88,7 @@ with sync_playwright() as p:
     video = page.locator("video")
     video.evaluate("(v) => { v.muted = true; return v.play(); }")
     page.wait_for_function("document.querySelector('video').currentTime > 0.15")
-    assert abs(video.evaluate("(v) => v.duration")-13) < .2
+    assert abs(video.evaluate("(v) => v.duration")-14.24) < .3
     video.evaluate("(v) => v.pause()")
     page.locator(".recorded-demo summary").click()
     for width in (1440, 1024, 768, 390, 320):
@@ -114,6 +124,15 @@ with sync_playwright() as p:
     expect(page.locator(".demo-inspector dl")).to_contain_text("Unscheduled")
     page.get_by_role("button", name="Next stage").click()
     expect(page.locator(".demo-inspector dl")).to_contain_text("worker-east")
+    expect(page.locator(".demo-canvas canvas")).to_have_attribute("data-active-assemblies", "1", timeout=10000)
+    expect(page.locator(".demo-canvas canvas")).to_have_attribute("data-active-assemblies", "0", timeout=12000)
+    page.get_by_role("button", name="Next stage").click()
+    expect(page.locator(".demo-inspector dl")).to_contain_text("Yes")
+    page.get_by_role("button", name="Next stage").click()
+    expect(page.locator(".demo-canvas canvas")).to_have_attribute("data-active-dismantles", "1", timeout=10000)
+    expect(page.locator(".demo-canvas canvas")).to_have_attribute("data-active-dismantles", "0", timeout=12000)
+    page.get_by_role("button", name="Next stage").click()
+    expect(page.locator(".inspector-list button")).to_have_count(8)
     page.get_by_label("Namespace", exact=True).select_option("storefront")
     expect(page.locator(".inspector-list button")).to_have_count(6)
     page.get_by_label("Group by").select_option("namespace")

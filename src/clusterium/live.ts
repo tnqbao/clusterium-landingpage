@@ -172,6 +172,7 @@ export interface ClusterState {
   snapshot: Snapshot | null;
   observations?: readonly FlowActivity[];
   podStarts?: readonly string[];
+  podEnds?: readonly string[];
   baseline?: number;
   status: ClusterStatus;
   error: string | null;
@@ -180,6 +181,7 @@ export interface ClusterState {
 export interface ApplyDeltasResult {
   observations?: FlowActivity[];
   podStarts?: string[];
+  podEnds?: string[];
   applied: number;
   skipped: number;
   resyncNeeded: boolean;
@@ -671,14 +673,12 @@ export class ClusterStore {
     }
 
     const activity = new Map<string, FlowActivity>();
-    const podStarts = new Set<string>();
-    const scheduled = (entity: Entity | undefined) => entity &&
-      (entity.resource_kind || entity.kind).toLowerCase() === "pod" &&
-      Boolean(entity.node_name?.trim()) && !entity.terminating;
+    // Compare the committed before/after state for a whole frame. No transient
+    // starts/ends for same-frame churn, replay, or snapshot replacement.
+    const beforePods = new Map<string, Entity | undefined>();
     for (const m of staged) {
-      if (live && m.target === "entities") {
-        if (m.op === "delete" || !scheduled(m.value)) podStarts.delete(m.key);
-        else if (!scheduled(this.entities.get(m.key))) podStarts.add(m.key);
+      if (live && m.target === "entities" && !beforePods.has(m.key)) {
+        beforePods.set(m.key, this.entities.get(m.key));
       }
       if (live && m.target === "flows") {
         if (m.op === "delete") activity.delete(m.key);
@@ -701,6 +701,18 @@ export class ClusterStore {
       this.commitMutation(m);
     }
 
+    const placed = (entity: Entity | undefined) => entity &&
+      (entity.resource_kind || entity.kind).toLowerCase() === "pod" && Boolean(entity.node_name?.trim());
+    const podStarts: string[] = [];
+    const podEnds: string[] = [];
+    for (const [key, previous] of beforePods) {
+      const next = this.entities.get(key);
+      if (!placed(previous) && placed(next) && !next?.terminating) podStarts.push(key);
+      if (placed(previous) && (!next || (placed(next) && next.terminating && !previous?.terminating))) {
+        podEnds.push(key);
+      }
+    }
+
     this.sequence = expectedSeq;
     this.cachedSnapshot = null;
 
@@ -709,7 +721,8 @@ export class ClusterStore {
       skipped,
       resyncNeeded: false,
       ...(activity.size ? { observations: [...activity.values()] } : {}),
-      ...(podStarts.size ? { podStarts: [...podStarts] } : {}),
+      ...(podStarts.length ? { podStarts } : {}),
+      ...(podEnds.length ? { podEnds } : {}),
     };
   }
 
@@ -861,7 +874,11 @@ export class ClusterClient {
   }
 
   private observations: readonly FlowActivity[] = [];
+  // At most one unpresented cue per Pod. A later packet-only frame must
+  // not replace lifecycle metadata before React commits the visible state.
+  private pendingPodMotion = new Map<string, { sequence: number; kind: "start" | "end" }>();
   private podStarts: readonly string[] = [];
+  private podEnds: readonly string[] = [];
   private baseline = 0;
 
   getState(): ClusterState {
@@ -870,9 +887,57 @@ export class ClusterClient {
       ...(this.baseline ? { baseline: this.baseline } : {}),
       ...(this.observations.length ? { observations: this.observations } : {}),
       ...(this.podStarts.length ? { podStarts: this.podStarts } : {}),
+      ...(this.podEnds.length ? { podEnds: this.podEnds } : {}),
       status: this.status,
       error: this.error,
     };
+  }
+
+  acknowledgePodMotion(state: ClusterState): void {
+    if (!state.snapshot || (!state.podStarts?.length && !state.podEnds?.length) ||
+        state.baseline !== this.baseline || state.snapshot.epoch !== this.store.getCursor()?.epoch) return;
+    let changed = false;
+    for (const [uid, cue] of this.pendingPodMotion) {
+      if (cue.sequence > state.snapshot.sequence) continue;
+      this.pendingPodMotion.delete(uid);
+      changed = true;
+    }
+    if (changed) this.refreshPodMotion();
+  }
+
+  private recordPodMotion(result: ApplyDeltasResult): void {
+    if (!result.podStarts?.length && !result.podEnds?.length) return;
+    const cursor = this.store.getCursor();
+    if (!cursor) return;
+    const { sequence } = cursor;
+    const record = (ids: string[] | undefined, kind: "start" | "end") => {
+      for (const uid of ids ?? []) {
+        this.pendingPodMotion.delete(uid);
+        this.pendingPodMotion.set(uid, { sequence, kind });
+      }
+    };
+    record(result.podStarts, "start");
+    record(result.podEnds, "end");
+    while (this.pendingPodMotion.size > MAX_DELTA_BATCH) {
+      this.pendingPodMotion.delete(this.pendingPodMotion.keys().next().value!);
+    }
+    this.refreshPodMotion();
+  }
+
+  private refreshPodMotion(): void {
+    const starts: string[] = [];
+    const ends: string[] = [];
+    for (const [uid, cue] of this.pendingPodMotion) {
+      (cue.kind === "start" ? starts : ends).push(uid);
+    }
+    this.podStarts = starts;
+    this.podEnds = ends;
+  }
+
+  private clearPodMotion(): void {
+    this.pendingPodMotion.clear();
+    this.podStarts = [];
+    this.podEnds = [];
   }
 
   subscribe(listener: (state: ClusterState) => void): () => void {
@@ -985,7 +1050,7 @@ export class ClusterClient {
 
     if (msg.type === "snapshot") {
       this.observations = [];
-      this.podStarts = [];
+      this.clearPodMotion();
       if (!this.store.replaceSnapshot(msg.snapshot)) {
         this.requestFreshSnapshot("Received a stale snapshot");
         return;
@@ -1007,7 +1072,7 @@ export class ClusterClient {
 
     if (result.applied > 0) {
       this.observations = result.observations ?? [];
-      this.podStarts = result.podStarts ?? [];
+      this.recordPodMotion(result);
       this.error = null;
       this.emit();
     }
@@ -1035,7 +1100,7 @@ export class ClusterClient {
     }
     this.clearConnectTimer();
     this.observations = [];
-    this.podStarts = [];
+    this.clearPodMotion();
     this.reconnectAttempts += 1;
     const isBrowserOffline =
       typeof navigator !== "undefined" && navigator.onLine === false;

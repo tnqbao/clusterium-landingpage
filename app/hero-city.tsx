@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CityProps } from "../src/clusterium/City";
-import { demoEntities, startIds, type Stage } from "../src/demo-fixture";
+import { demoEntities, startIds, endIds, stageDelays, lastStage, type Stage } from "../src/demo-fixture";
 
 const City = dynamic<CityProps>(() => import("../src/clusterium/City"), { ssr: false, loading: () => <Poster/> });
 const previewNames = new Set(["postgres-0", "redis-0", "kafka-0", "rabbitmq-0", "minio-0"]);
@@ -12,6 +12,9 @@ const steps = [
   { title: "Running", pod: "api-v1", status: "Ready", tone: "ok" },
   { title: "Crash", pod: "api-v1", status: "CrashLoopBackOff", tone: "error" },
   { title: "Pending", pod: "api-v2", status: "Unscheduled", tone: "pending" },
+  { title: "Assemble", pod: "api-v2", status: "Crane building", tone: "pending" },
+  { title: "Ready", pod: "api-v2", status: "Ready", tone: "ok" },
+  { title: "Dismantle", pod: "api-v1", status: "Terminating", tone: "pending" },
   { title: "Recovered", pod: "api-v2", status: "Ready", tone: "ok" },
 ] as const;
 
@@ -40,6 +43,8 @@ export function HeroCity() {
   const [playing, setPlaying] = useState(false);
   const [stage, setStage] = useState<Stage>(0);
   const [starts, setStarts] = useState<string[]>([]);
+  const [ends, setEnds] = useState<string[]>([]);
+  const [baseline, setBaseline] = useState(0);
   const [selected, setSelected] = useState<string | null>("pod-api-v1");
 
   useEffect(() => {
@@ -70,19 +75,21 @@ export function HeroCity() {
   const ready = pods.filter(e => e.ready).length;
   const advance = useCallback((next: Stage) => {
     setStarts(startIds(stage, next));
+    setEnds(endIds(stage, next));
+    if (next !== stage + 1) setBaseline(n => n + 1);
     setStage(next);
     setSelected(value => value?.startsWith("pod-api-") ? (next >= 2 ? "pod-api-v2" : "pod-api-v1") : value);
-    if (next === 3) setPlaying(false);
+    if (next === lastStage) setPlaying(false);
   }, [stage]);
   useEffect(() => {
-    if (!mounted || (!visible && !timelineVisible) || !documentVisible || reduced || !playing || stage === 3) return;
-    const timer = window.setTimeout(() => advance((stage + 1) as Stage), stage === 0 ? 3500 : 2800);
+    if (!mounted || (!visible && !timelineVisible) || !documentVisible || reduced || !playing || stage === lastStage) return;
+    const timer = window.setTimeout(() => advance((stage + 1) as Stage), stageDelays[stage]);
     return () => window.clearTimeout(timer);
   }, [mounted, visible, timelineVisible, documentVisible, reduced, playing, stage, advance]);
 
   function togglePlay() {
     if (playing) { setPlaying(false); return; }
-    if (stage === 3) advance(0);
+    if (stage === lastStage) advance(0);
     setPlaying(true);
   }
 
@@ -102,22 +109,22 @@ export function HeroCity() {
           <div className="figure-header"><span>FIG. 01 / WORKER NODE</span><span>SAMPLE DATA</span></div>
           <Blueprint/>
           <div className="hero-map" aria-label="Interactive sample topology">
-            {mounted && !reduced ? <City presentation="blueprint" autoOrbit={visible && documentVisible && !playing} entities={entities} selected={selected} onSelect={uid => {setSelected(uid);setPlaying(false);}} preferredMode="node" resourceKind="pod" podStarts={starts} telemetryLive={true} showTraffic={false}/> : <Poster/>}
+            {mounted && !reduced ? <City presentation="blueprint" autoOrbit={visible && documentVisible && !playing} entities={entities} selected={selected} onSelect={uid => {setSelected(uid);setPlaying(false);}} preferredMode="node" resourceKind="pod" podStarts={starts} podEnds={ends} baseline={baseline} telemetryLive={true} showTraffic={false}/> : <Poster/>}
           </div>
         </div>
         <figcaption className="figure-footer"><span>WORKER-EAST</span><span>{String(pods.length).padStart(2,"0")} PODS</span><span className="ready-count" aria-live="polite">{String(ready).padStart(2,"0")} READY</span><Link href="/demo">Explore map ↗</Link></figcaption>
       </figure>
     </div>
     <section id="lifecycle" className="field-container field-section" ref={lifecycle}>
-      <div className="field-heading"><div><p className="field-kicker">002 / THE LIFECYCLE</p><h2>Watch a workload change.</h2></div><p>Recorded scenario + interactive sample<br/>No live cluster connection.</p></div>
+      <div className="field-heading"><div><p className="field-kicker">002 / THE LIFECYCLE</p><h2>Watch a workload change.</h2></div><p>Interactive crane assembly + dismantling<br/>No live cluster connection.</p></div>
       <div className="city-timeline" aria-label="Preview lifecycle stages">
         {steps.map((step, i) => <button type="button" key={step.title} aria-current={stage === i ? "step" : undefined} onClick={() => {setPlaying(false);advance(i as Stage);}} disabled={!mounted || reduced}>
-          <span className="field-kicker">0{i+1}</span><strong>{step.title}</strong><code>{step.pod}</code><span className="step-status" data-tone={step.tone}><i/>{step.status}</span>{i<3 && <span className="timeline-arrow" aria-hidden="true">→</span>}
+          <span className="field-kicker">0{i+1}</span><strong>{step.title}</strong><code>{step.pod}</code><span className="step-status" data-tone={step.tone}><i/>{step.status}</span>{i<steps.length-1 && <span className="timeline-arrow" aria-hidden="true">→</span>}
         </button>)}
       </div>
-      <div className="timeline-progress" aria-hidden="true"><i style={{width: (stage+1)*25+"%"}}/></div>
-      <div className="timeline-actions"><button type="button" className="play-scenario" disabled={!mounted || reduced} onClick={togglePlay}>{reduced ? "Reduced motion" : playing ? "Ⅱ PAUSE SCENARIO" : stage === 3 ? "↻ REPLAY SCENARIO" : "▶ PLAY SCENARIO"}</button><span className="sr-only" role="status">{steps[stage].title}: {steps[stage].status}</span><Link href="/demo">Open interactive demo ↗</Link></div>
-      <details className="recorded-demo"><summary>Watch recorded demo (13 seconds)</summary><video controls playsInline preload="none" poster="/media/topology.png" aria-label="Simulated Pod crash and rollout recording"><source src="/media/rollout.mp4" type="video/mp4"/></video></details>
+      <div className="timeline-progress" aria-hidden="true"><i style={{width: (stage+1)*100/steps.length+"%"}}/></div>
+      <div className="timeline-actions"><button type="button" className="play-scenario" disabled={!mounted || reduced} onClick={togglePlay}>{reduced ? "Reduced motion" : playing ? "Ⅱ PAUSE SCENARIO" : stage === lastStage ? "↻ REPLAY SCENARIO" : "▶ PLAY SCENARIO"}</button><span className="sr-only" role="status">{steps[stage].title}: {steps[stage].status}</span><Link href="/demo">Open interactive demo ↗</Link></div>
+      <details className="recorded-demo"><summary>Watch recorded rollout (v1.1.2 · 14 seconds)</summary><video controls playsInline preload="none" poster="/media/rollout-poster.webp" aria-label="Simulated Pod crash, crane assembly and roof-first dismantling recording"><source src="/media/rollout.mp4" type="video/mp4"/></video></details>
     </section>
   </>;
 }

@@ -10,10 +10,12 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Entity, FlowActivity } from './live';
+import { PodMotion, podLamp } from './pod-motion';
 import { ObservedTrips } from './ObservedTrips';
-import { CONSTRUCTION_DURATION_MS, constructionHeight, MAX_CONCURRENT_CONSTRUCTIONS, movingPart } from './city-motion';
+import { movingPart } from './city-motion';
 import {
   ALLOWLISTED_ASSET_IDS,
+  MAX_VISIBLE_MODELS,
   computeResourceMap,
   groupModeForResource,
   nodeComponentHints,
@@ -39,6 +41,8 @@ export interface CityProps {
   systemPods?: readonly Entity[];
   observations?: readonly FlowActivity[];
   podStarts?: readonly string[];
+  podEnds?: readonly string[];
+  displayScope?: object;
   telemetryLive?: boolean;
   showTraffic?: boolean;
   language?: MapLanguage;
@@ -267,6 +271,9 @@ interface MountedBuilding {
   ring: THREE.Mesh;
   pad: THREE.Mesh;
   height: number;
+  width: number;
+  depth: number;
+  roadside: number;
   x: number;
   z: number;
   placement: BuildingPlacement;
@@ -276,7 +283,7 @@ interface MountedBuilding {
   beacon?: THREE.Mesh;
   componentModels?: Map<string, THREE.Group>;
   modelLift?: number;
-  construction?: { started: number; rig: THREE.Group; arm: THREE.Group };
+  retiring?: boolean;
 }
 
 type Template =
@@ -295,6 +302,8 @@ interface SceneEngine {
   buildings: Map<string, MountedBuilding>;
   getTemplate: (assetId: string) => Template;
   trips: ObservedTrips;
+  motion: PodMotion;
+  refreshLamps: () => void;
   sharedGeos: Set<THREE.BufferGeometry>;
   sharedMats: Set<THREE.Material>;
   assetPaint: Map<string, THREE.MeshStandardMaterial>;
@@ -315,7 +324,6 @@ interface SceneEngine {
   ringSelectedMat: THREE.MeshBasicMaterial;
   padSelectedMat: THREE.MeshBasicMaterial;
   padTerminatingMat: THREE.MeshBasicMaterial;
-  constructionMat: THREE.MeshStandardMaterial;
   islandSignature: string;
   hasUnscheduled: boolean;
   bounds: { west: number; east: number; north: number; south: number };
@@ -341,7 +349,7 @@ const componentAssets: Readonly<Record<string, string>> = {
   'kube-apiserver': 'kube-apiserver', etcd: 'etcd-vault',
 };
 
-export default function City({ entities, selected, onSelect, filterKey, preferredMode, resourceKind = "pod", systemPods = EMPTY_SYSTEM_PODS, observations, podStarts, telemetryLive = false, showTraffic = true, language = "en", baseline = 0, assetStyle = "detailed", presentation, autoOrbit = false }: CityProps): React.ReactElement {
+export default function City({ entities, selected, onSelect, filterKey, preferredMode, resourceKind = "pod", systemPods = EMPTY_SYSTEM_PODS, observations, podStarts, podEnds, displayScope, telemetryLive = false, showTraffic = true, language = "en", baseline = 0, assetStyle = "detailed", presentation, autoOrbit = false }: CityProps): React.ReactElement {
   const t = (label: string) => mapText(language, label);
   const groupMode = groupModeForResource(resourceKind, preferredMode);
 
@@ -351,6 +359,8 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
   const [reducedMotion, setReducedMotion] = useState(false);
   const [paused, setPaused] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  // Leave enough space for node names when the role text is wider.
+  const stackIslandRole = isMobile || language === 'vi';
 
   const memoryRef = useRef<LayoutMemory | null>(null);
   if (!memoryRef.current) memoryRef.current = new LayoutMemory();
@@ -383,6 +393,8 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
   const trafficScope = useRef('');
   const constructionScope = useRef('');
   const consumedStarts = useRef(podStarts);
+  const consumedEnds = useRef(podEnds);
+  const displayScopeRef = useRef(displayScope);
   const trafficPositions = useRef('');
   selectedRef.current = selected;
   const orbitRef = useRef(autoOrbit);
@@ -465,12 +477,15 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
       el.style.visibility = 'visible';
     };
 
+    // Avoid occluding the crane or a lifted roof with the Pod label.
+    const roof = (uid: string) => GROUND_Y + (engine.buildings.get(uid)?.height ?? 4.2) + engine.motion.clearance(uid);
+
     // Health pins stay on the roof even when all normal labels are culled.
     // Reserve their screen space before placing names, banners and other text.
     for (const [uid, el] of alertElsRef.current) {
       const b = curLayout.buildingByUid.get(uid);
       if (!b) continue;
-      const y = GROUND_Y + (engine.buildings.get(uid)?.height ?? 4.2) + 0.55;
+      const y = roof(uid) + 0.55;
       place(el, b.x, y, b.z, 26, 26, true);
     }
     const liftForAlert = (uid: string) => alertElsRef.current.has(uid) ? 32 : 0;
@@ -479,8 +494,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
     if (curSelected) {
       const b = curLayout.buildingByUid.get(curSelected);
       if (b) {
-        const mounted = engine.buildings.get(b.uid);
-        const y = GROUND_Y + (mounted?.height ?? 4.5) + 0.75;
+        const y = roof(b.uid) + 0.75;
         place(buildingLabelElsRef.current.get(b.uid), b.x, y, b.z, Math.min(maxLabelW, b.entity.name.length * 7 + 28), 32, true, liftForAlert(b.uid));
       }
     }
@@ -516,8 +530,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
 
     const placeBuilding = (b: BuildingPlacement) => {
       const el = buildingLabelElsRef.current.get(b.uid);
-      const mounted = engine.buildings.get(b.uid);
-      const y = GROUND_Y + (mounted?.height ?? 4.2) + 0.55;
+      const y = roof(b.uid) + 0.55;
       place(el, b.x, y, b.z, Math.min(maxLabelW, b.entity.name.length * 6.6 + 22), 28, false, liftForAlert(b.uid));
     };
 
@@ -551,6 +564,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.localClippingEnabled = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.toneMappingExposure = 1.02;
@@ -673,6 +687,34 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
 
     const compactMaterial = makeStdMat(0xffffff);
     compactMaterial.vertexColors = true;
+    // A single static lamp batch. Timers never infer health, and a Ready
+    // light only appears on a fully seated roof with actual Ready evidence.
+    const lampMaterial = new THREE.MeshBasicMaterial();
+    sharedMats.add(lampMaterial);
+    const lamps = new THREE.InstancedMesh(unitBox, lampMaterial, MAX_VISIBLE_MODELS);
+    lamps.frustumCulled = false;
+    lamps.visible = false;
+    scene.add(lamps);
+    const lampMatrix = new THREE.Matrix4().makeScale(0.50, 0.38, 0.50);
+    const readyLight = new THREE.Color(0x31f19d);
+    const waitingLight = new THREE.Color(0xffc53d);
+    const refreshLamps = () => {
+      lamps.count = 0;
+      for (const building of engine.buildings.values()) {
+        const buildingNow = engine.motion.isBuilding(building.uid);
+        const label = buildingLabelElsRef.current.get(building.uid);
+        if (buildingNow) label?.setAttribute('data-constructing', 'true');
+        else label?.removeAttribute('data-constructing');
+        if (buildingNow || !building.instance?.visible || building.placement.kindNorm !== 'pod') continue;
+        const lamp = podLamp(building.placement.entity);
+        if (!lamp) continue;
+        lamps.setMatrixAt(lamps.count, lampMatrix.setPosition(building.x, GROUND_Y + building.height + 0.19, building.z));
+        lamps.setColorAt(lamps.count++, lamp === 'ready' ? readyLight : waitingLight);
+      }
+      lamps.visible = lamps.count > 0;
+      lamps.instanceMatrix.needsUpdate = true;
+      if (lamps.instanceColor) lamps.instanceColor.needsUpdate = true;
+    };
     const engine: SceneEngine = {
       renderer,
       scene,
@@ -704,7 +746,9 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
       ringSelectedMat,
       padSelectedMat,
       padTerminatingMat,
-      constructionMat: makeStdMat(0xf6ad28),
+      refreshLamps,
+      motion: new PodMotion(scene, unitBox, makeStdMat(0xffffff),
+        root => disposeObjectTree(root, sharedGeos, sharedMats)),
       islandSignature: '',
       hasUnscheduled: false,
       bounds: { west: -40, east: 40, north: -35, south: 35 },
@@ -860,27 +904,14 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
         refreshAssets((revision) => revision + 1);
       }
 
-      let constructing = false;
-      for (const building of engine.buildings.values()) {
-        const job = building.construction;
-        if (!job) continue;
-        const elapsed = now - job.started;
-        const done = reducedMotionRef.current || document.hidden || elapsed >= CONSTRUCTION_DURATION_MS;
-        const factor = done ? 1 : constructionHeight(elapsed);
-        if (building.instance) {
-          building.instance.scale.y = building.instance.scale.x * factor;
-          building.instance.position.y = (building.modelLift ?? 0) * factor;
-        }
-        if (done) {
-          building.root.remove(job.rig);
-          building.construction = undefined;
-          buildingLabelElsRef.current.get(building.uid)?.removeAttribute('data-constructing');
-        } else {
-          job.arm.rotation.y = Math.sin(elapsed / 760) * 0.7;
-          constructing = true;
-        }
-      }
-
+      const previousSites = engine.motion.size;
+      const movingSites = engine.motion.tick(reducedMotionRef.current || document.hidden ? Infinity : now);
+      if (previousSites !== engine.motion.size) refreshLamps();
+      const removing = engine.motion.removing;
+      const data = renderer.domElement.dataset;
+      if (data.activeDismantles !== String(removing)) data.activeDismantles = String(removing);
+      const building = String(engine.motion.size - removing);
+      if (data.activeAssemblies !== building) data.activeAssemblies = building;
       const canShowTraffic = showTrafficRef.current && telemetryLiveRef.current && !document.hidden && !reducedMotionRef.current;
       const trafficMoving = canShowTraffic ? engine.trips.tick(now) : (engine.trips.clear(), false);
       const activeTraffic = String(engine.trips.activeCount);
@@ -912,7 +943,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
       projectOverlayLabels();
       engine.needsRender = false;
 
-      if ((orbiting || dampingMoved || pulsing || trafficMoving || constructing) && !rafId && !engine.disposed) {
+      if ((orbiting || dampingMoved || pulsing || trafficMoving || movingSites) && !rafId && !engine.disposed) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
@@ -942,8 +973,8 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
       const hits = raycaster.intersectObjects(buildingsGroup.children, true);
       for (const hit of hits) {
         let cur: THREE.Object3D | null = hit.object;
-        while (cur && !cur.userData?.uid) cur = cur.parent;
-        if (cur?.userData?.uid) {
+        while (cur?.visible && !cur.userData?.uid) cur = cur.parent;
+        if (cur?.visible && cur.userData?.uid) {
           onSelectRef.current(String(cur.userData.uid));
           return;
         }
@@ -956,7 +987,13 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
     const ro = new ResizeObserver(resize);
     ro.observe(host);
     const onVisibilityChange = () => {
-      if (document.hidden) engine.trips.clear();
+      if (document.hidden) {
+        engine.trips.clear();
+        engine.motion.tick(Infinity);
+        refreshLamps();
+        renderer.domElement.dataset.activeAssemblies = '0';
+        renderer.domElement.dataset.activeDismantles = '0';
+      }
       engine.requestFrame();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -973,6 +1010,9 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
       engine.trips.dispose();
+      engine.motion.dispose();
+      lamps.removeFromParent();
+      lamps.dispose();
 
       disposeObjectTree(islandsGroup, sharedGeos, sharedMats);
       disposeObjectTree(propsGroup, sharedGeos, sharedMats);
@@ -1001,35 +1041,37 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
     engine.requestFrame();
   }, [assetStyle]);
 
-  // Wake render when reducedMotion changes.
+  // Reproject measured badges when the label text or layout changes.
   useEffect(() => {
     engineRef.current?.requestFrame();
-  }, [reducedMotion, paused]);
+  }, [reducedMotion, paused, language, isMobile]);
 
   // Reconcile land, decorative streets, and Pod buildings.
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine || engine.disposed) return;
 
-    const key = JSON.stringify([baseline, groupMode, filterKey]);
-    const sameScope = key === constructionScope.current;
+    const key = JSON.stringify([baseline, groupMode, filterKey, assetStyle]);
+    const sameScope = key === constructionScope.current && displayScopeRef.current === displayScope;
+    displayScopeRef.current = displayScope;
     const freshStarts = consumedStarts.current !== podStarts;
     constructionScope.current = key;
     consumedStarts.current = podStarts;
     const allowConstruction = sameScope && telemetryLive && !reducedMotion && !paused && !document.hidden;
     const starts = new Set(allowConstruction && freshStarts ? podStarts : []);
-    let constructions = 0;
-    for (const building of engine.buildings.values()) {
-      if (!building.construction) continue;
-      if (allowConstruction) { constructions++; continue; }
-      building.root.remove(building.construction.rig);
-      building.construction = undefined;
-      if (building.instance) {
-        building.instance.scale.y = building.instance.scale.x;
-        building.instance.position.y = building.modelLift ?? 0;
-      }
-      buildingLabelElsRef.current.get(building.uid)?.removeAttribute('data-constructing');
-    }
+    const ends = new Set(allowConstruction && consumedEnds.current !== podEnds ? podEnds : []);
+    consumedEnds.current = podEnds;
+    if (!allowConstruction) engine.motion.clear();
+    else engine.motion.reconcile(layout);
+    const frustum = (starts.size || ends.size) ? new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(engine.camera.projectionMatrix, engine.camera.matrixWorldInverse),
+    ) : null;
+    const lot = new THREE.Sphere(new THREE.Vector3(), 7);
+    const onScreen = (building: MountedBuilding) => {
+      lot.center.copy(building.root.position);
+      lot.center.y += building.height / 2;
+      return frustum?.intersectsSphere(lot);
+    };
 
     // A previously absent holding area may appear outside the fitted camera.
     // Don't move the camera if the user has already panned or zoomed.
@@ -1233,13 +1275,38 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
     }
 
     // 2. Reconcile buildings by real entity UID without reloading unchanged models.
-    const activeUids = new Set(layout.buildings.map((b) => b.uid));
-    for (const [uid, mounted] of [...engine.buildings.entries()]) {
-      if (!activeUids.has(uid)) {
-        engine.buildingsGroup.remove(mounted.root);
-        disposeObjectTree(mounted.root, engine.sharedGeos, engine.sharedMats);
-        engine.buildings.delete(uid);
+    // Start only on a live transition from a previously visible, placed Pod.
+    // Visual churn (cap, re-ranking, search) is never a removal signal.
+    for (const [uid, mounted] of engine.buildings) {
+      const next = layout.buildingByUid.get(uid);
+      const endsHere = ends.has(uid) && mounted.placement.kindNorm === 'pod' &&
+        !!mounted.placement.entity.node_name?.trim() &&
+        (!next || (next.entity.terminating && next.assetId === mounted.assetId));
+      if ((next && (next.assetId !== mounted.assetId || next.islandKey !== mounted.placement.islandKey)) ||
+          (mounted.retiring && next && !next.entity.terminating)) {
+        engine.motion.cancel(uid);
+        mounted.retiring = false;
+        if (mounted.instance) mounted.instance.visible = true;
       }
+      // An event may arrive before a cold model has finished loading.
+      // Never carry a build into Terminating or play a late GLB as a start.
+      if (engine.motion.isBuilding(uid) && next &&
+          (!next.entity.node_name?.trim() || (next.entity.terminating &&
+            (!endsHere || !mounted.instance || !onScreen(mounted))))) {
+        engine.motion.cancel(uid);
+      }
+      if (endsHere && !mounted.placement.entity.terminating && mounted.instance && !mounted.retiring &&
+          (!next || next.islandKey === mounted.placement.islandKey) && onScreen(mounted)) {
+        mounted.retiring = engine.motion.start(uid, mounted.placement.islandKey, mounted, 'remove', performance.now());
+      }
+      if (next) continue;
+      engine.buildingsGroup.remove(mounted.root);
+      engine.buildings.delete(uid);
+      mounted.ring.visible = false;
+      mounted.pad.visible = false;
+      if (endsHere && engine.motion.detach(uid, layout)) continue;
+      engine.motion.cancel(uid);
+      disposeObjectTree(mounted.root, engine.sharedGeos, engine.sharedMats);
     }
 
     let failedAsset: string | null = null;
@@ -1252,6 +1319,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
         existing.placement = b;
         existing.x = b.x;
         existing.z = b.z;
+        existing.roadside = b.z >= b.streetZ ? 1 : -1;
         existing.root.position.set(b.x, GROUND_Y, b.z);
         existing.ring.visible = isSelected;
         existing.pad.visible = isSelected || isTerm;
@@ -1282,6 +1350,9 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
           ring,
           pad,
           height: 4.2,
+          width: 6.0,
+          depth: 5.0,
+          roadside: b.z >= b.streetZ ? 1 : -1,
           x: b.x,
           z: b.z,
           placement: b,
@@ -1351,28 +1422,14 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
         mounted.modelLift = -template.bounds.min.y * scale;
         mounted.instance.position.set(-sign * center.x * scale, mounted.modelLift, -sign * center.z * scale + (hints.length ? sign * 1.0 : 0));
         mounted.height = size.y * scale;
+        mounted.width = size.x * scale;
+        mounted.depth = size.z * scale;
+        if (mounted.retiring) mounted.instance.visible = false;
+        if (engine.motion.isBuilding(b.uid)) engine.motion.bind(b.uid, mounted, performance.now());
       }
-      if (b.kindNorm === 'pod' && starts.has(b.uid) && !mounted.construction && constructions < MAX_CONCURRENT_CONSTRUCTIONS) {
-        const rig = new THREE.Group();
-        const arm = new THREE.Group();
-        rig.position.set(3.0, 0, -1.9);
-        arm.position.y = 4.4;
-        const bar = (parent: THREE.Group, x: number, y: number, z: number, w: number, h: number, d: number) => {
-          const mesh = new THREE.Mesh(engine.unitBox, engine.constructionMat);
-          mesh.position.set(x, y, z);
-          mesh.scale.set(w, h, d);
-          parent.add(mesh);
-        };
-        bar(rig, 0, 2.2, 0, 0.38, 4.4, 0.38);
-        bar(rig, 0, 0.13, 0, 1.0, 0.26, 1.0);
-        bar(arm, -1.2, 0, 0, 4.4, 0.27, 0.33);
-        bar(arm, -2.7, -0.62, 0, 0.08, 1.24, 0.08);
-        bar(arm, -2.7, -1.26, 0, 0.48, 0.1, 0.35);
-        rig.add(arm);
-        mounted.root.add(rig);
-        mounted.construction = { started: performance.now(), rig, arm };
-        buildingLabelElsRef.current.get(b.uid)?.setAttribute('data-constructing', 'true');
-        constructions++;
+      if (b.kindNorm === 'pod' && starts.has(b.uid) && b.entity.node_name?.trim() &&
+          !isTerm && !mounted.retiring && template.state !== 'failed' && onScreen(mounted)) {
+        engine.motion.start(b.uid, b.islandKey, mounted, 'build', performance.now());
       }
       // Decorative components on the Node plot. They are not entities, do not
       // have traffic endpoints, and share the bounded GLB cache.
@@ -1419,6 +1476,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
         mounted.beacon = undefined;
       }
     }
+    engine.refreshLamps();
     setAssetError(failedAsset ? `Failed to load model ${failedAsset}.glb` : null);
 
     // 3. Fit camera on initial non-empty topology or grouping/filter change; keep stable on telemetry.
@@ -1429,7 +1487,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
     }
 
     engine.requestFrame();
-  }, [layout, selected, groupMode, filterKey, assetRevision, baseline, podStarts, telemetryLive, reducedMotion, paused, systemPods, assetStyle]);
+  }, [layout, selected, groupMode, filterKey, assetRevision, baseline, podStarts, podEnds, displayScope, telemetryLive, reducedMotion, paused, systemPods, assetStyle]);
 
   useEffect(() => {
     const engine = engineRef.current;
@@ -1577,10 +1635,14 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
               top: 0,
               visibility: 'hidden',
               willChange: 'transform',
-              display: 'flex',
+              display: 'grid',
+              gridTemplateColumns: !stackIslandRole && controlPlaneIslands.has(isl.key)
+                ? 'auto minmax(0, 1fr) auto'
+                : 'minmax(0, 1fr) auto',
               alignItems: 'center',
-              gap: isMobile ? 4 : 6,
-              maxWidth: isMobile ? 166 : 230,
+              columnGap: isMobile ? 4 : 6,
+              rowGap: 1,
+              maxWidth: isMobile ? 'min(166px, calc(100% - 12px))' : 230,
               lineHeight: 1.3,
               padding: isMobile ? '3px 7px' : '4px 9px',
               borderRadius: 999,
@@ -1596,10 +1658,12 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
             }}
           >
             {controlPlaneIslands.has(isl.key) && (
-              <span aria-label={t("Control plane")} style={{ color: '#ffcf75', flexShrink: 0 }}>CP</span>
+              <span className="island-badge-role" style={{ color: '#ffcf75', gridColumn: stackIslandRole ? '1 / -1' : undefined }}>
+                {t("Control plane")}
+              </span>
             )}
-            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{isl.title}</span>
-            <span style={{ flexShrink: 0, fontWeight: 500, fontSize: isMobile ? 9 : 10, color: '#88e5cd' }}>
+            <span title={isl.title} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{isl.title}</span>
+            <span style={{ fontWeight: 500, fontSize: isMobile ? 9 : 10, color: '#88e5cd' }}>
               {resourceKind === 'pod' && isl.key.startsWith('node:')
                 ? `${isl.buildings.filter((building) => building.kindNorm === 'pod').length} pods`
                 : `${isl.buildings.length} shown`}
@@ -1640,6 +1704,7 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
             <button
               key={b.uid}
               type="button"
+              data-pod-lamp={b.kindNorm === 'pod' ? podLamp(b.entity) : undefined}
               onClick={() => onSelect(b.uid)}
               ref={(el) => {
                 if (el) buildingLabelElsRef.current.set(b.uid, el);

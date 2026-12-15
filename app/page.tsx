@@ -4,7 +4,7 @@ import { GitHubIcon } from "./icons";
 import { LandingMotion } from "./landing-motion";
 import { HeroCity } from "./hero-city";
 import "./field-notes.css";
-import { docs, release, repository } from "../src/site";
+import { docs, release, repository, version } from "../src/site";
 
 function HowItWorks() {
   return <section id="features" className="field-container field-section how-section">
@@ -33,7 +33,7 @@ function HowItWorks() {
 export default function Home() {
   return <div className="field-site">
     <header className="field-container field-header">
-      <Link href="/" className="field-brand"><img src="/icon.png" width={41} height={41} alt=""/> <strong>Clusterium</strong><span>V1.0.0</span></Link>
+      <Link href="/" className="field-brand"><img src="/icon.png" width={41} height={41} alt=""/> <strong>Clusterium</strong><span>{version.toUpperCase()}</span></Link>
       <nav aria-label="Main navigation"><Link href="/" aria-current="page">Overview</Link><Link href="/demo">Demo</Link><a href={docs+"install.md"}>Docs</a><a href={release}>Releases</a></nav>
       <a className="github-link field-github" href={repository}><GitHubIcon/> GitHub <span>→</span></a>
     </header>
@@ -55,7 +55,7 @@ export default function Home() {
     <footer id="references" className="field-container field-footer">
       <div className="footer-columns">
         <div className="footer-about"><Link href="/">Clusterium</Link><p>A self-hosted Kubernetes topology explorer.</p></div>
-        <div><h3>DOCUMENTATION</h3><a href={docs+"install.md"}>Installation ↗</a><a href={docs+"architecture.md"}>Architecture ↗</a><a href={repository+"/blob/v1.0.0/backend/api/openapi/clusterium.yaml"}>API reference ↗</a></div>
+        <div><h3>DOCUMENTATION</h3><a href={docs+"install.md"}>Installation ↗</a><a href={docs+"architecture.md"}>Architecture ↗</a><a href={repository+"/blob/"+version+"/backend/api/openapi/clusterium.yaml"}>API reference ↗</a></div>
         <div><h3>DEVELOPMENT</h3><a href={repository}>GitHub repository ↗</a><a href={release}>Releases ↗</a><a href={repository+"/issues"}>Report an issue ↗</a></div>
         <div><h3>EXPERIENCE</h3><Link href="/demo">Interactive demo ↗</Link><a href={docs+"asset-catalog.md"}>Asset catalog ↗</a><a href={docs+"telemetry-limitations.md"}>Telemetry limits ↗</a></div>
       </div>
