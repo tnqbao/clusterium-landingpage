@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .DS_Store
 artifacts/
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.env*
