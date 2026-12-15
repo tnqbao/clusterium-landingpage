@@ -41,14 +41,14 @@ python3 -m http.server 4173 --directory out --bind 127.0.0.1
 python3 tests/browser_smoke.py
 ```
 
-CI verifies both static pages, real WebGL model loads, filters, selection, lifecycle scenarios, media, copy commands, responsive viewports and the absence of external network or WebSocket requests during the demo.
+CI verifies both static pages, real WebGL model loads, the hero lifecycle playback and pause, reduced-motion and no-JavaScript fallback, filters, selection, media, copy commands, responsive viewports and the absence of external network or WebSocket requests.
 
 ## Demo boundary and upstream provenance
 
 - `/demo/` uses local, explicitly simulated Kubernetes entities from `src/demo-fixture.ts`. It never connects to a live Kubernetes cluster and does not display invented measured traffic.
 - `src/clusterium/` vendors the renderer, layout, model-loading, traffic geometry and wire types from upstream develop commit `e51eb98619c45b12d1a9b850efb716e83cada94e` (v1.0.0 release documentation, PR #52). Local changes are manifest and public-asset paths only. No ClusterClient is instantiated.
 - `public/models/`, `public/icon.png` and `public/media/` contain the original upstream GLBs, icon, screenshot and 13-second recording. The page's installation links are pinned to v1.0.0.
-- Only the demo route dynamically imports the WebGL renderer. The landing page remains statically rendered.
+- The landing page is statically rendered with a recorded fallback; its compact 3D preview dynamically loads the original renderer when in view. The bounded local lifecycle sequence plays once, pauses outside the viewport or in a hidden tab, and supports manual stage controls. Reduced-motion and no-JavaScript users receive the recorded preview. The full /demo/ workspace remains independently accessible. Neither preview contacts a cluster.
 - This project does not assert an upstream software license on behalf of its author. Refer to upstream for its terms.
 
 When updating, review the upstream model catalog, renderer, release artifacts, security notes and demo fixture together.
