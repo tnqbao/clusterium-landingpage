@@ -44,7 +44,7 @@ test("physical node grouping never invents placement for Pending Pods", () => {
 });
 test("release commands use discovery-only and loopback defaults", () => {
   assert(installMethods[0].command.includes("--set agent.enabled=false"));
-  assert(installMethods.every(m=>m.command.includes("/v1.1.3/")));
-  assert(installMethods[0].command.includes("/v1.1.3/clusterium-1.1.3.tgz"));
+  assert(installMethods.every(m=>m.command.includes("/v1.1.4/")));
+  assert(installMethods[0].command.includes("/v1.1.4/clusterium-1.1.4.tgz"));
   assert(openMap.includes("--address 127.0.0.1"));
 });
