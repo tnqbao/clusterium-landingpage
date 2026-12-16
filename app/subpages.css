@@ -1,24 +1,30 @@
-﻿/* Shared Field Notes palette, with compact application controls. */
+/* Shared Field Notes palette, with compact application controls. */
 .field-site .demo-page{padding-top:24px}
 .field-site .demo-heading h1,.subpage-heading h1{font-size:clamp(32px,4vw,52px);letter-spacing:-.06em}
 .field-site .demo-heading .field-button{min-height:38px;min-width:0;padding:0 12px;font-size:13px}
 .field-site .workspace-demo{border:1px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink)}
-.field-site .demo-toolbar,.field-site .demo-inspector,.field-site .demo-scenario{background:var(--paper);border-color:var(--line)}
+/* The embedded topology workspace retains the upstream Clusterium application palette. */
+.field-site .demo-toolbar,.field-site .demo-inspector{background:#152b36;border-color:#314955;color:#f1f8f8;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 .field-site .demo-toolbar{padding:8px 12px}
-.field-site .demo-toolbar label,.field-site .demo-inspector dt,.field-site .demo-inspector dd,.field-site .demo-inspector p,.field-site .demo-scenario p{color:var(--muted)}
-.field-site .demo-toolbar select{background:transparent;border:1px solid var(--line);border-radius:0;color:var(--ink)}
-.field-site .sample-status,.field-site .inspector-kicker{color:var(--accent)!important}
-.field-site .sample-status i{background:var(--accent)}
-.field-site .demo-canvas{background-color:var(--accent);background-image:linear-gradient(#ffffff20 1px,transparent 1px),linear-gradient(90deg,#ffffff20 1px,transparent 1px);background-size:28px 28px}
-.field-site .demo-loading{color:white}
-.field-site .demo-canvas [role=toolbar] button{border-radius:0!important;background:var(--accent)!important;color:white!important;border:1px solid #d6e0ff!important;box-shadow:none!important}
-.field-site .inspector-list{border-color:var(--line)}
-.field-site .inspector-list button,.field-site .stage-track button{background:transparent;color:var(--ink);border-color:var(--line);border-radius:0}
-.field-site .inspector-list small{color:var(--muted)}
-.field-site .inspector-list button[aria-pressed=true],.field-site .stage-track button[aria-current=step]{background:#ebeefb;border-color:var(--accent);color:var(--accent)}
+.field-site .demo-toolbar label,.field-site .demo-inspector dd,.field-site .demo-inspector p{color:#c1d5dc}
+.field-site .demo-toolbar select{color-scheme:dark;background:#1b3541;border:1px solid #314955;border-radius:5px;color:#f1f8f8}
+.field-site .demo-toolbar select:focus-visible{outline-color:#65d6bf}
+.field-site .demo-inspector h2,.field-site .demo-inspector h3{color:#f1f8f8;letter-spacing:-.035em}
+.field-site .demo-inspector dt{color:#9ebbc4}
+.field-site .demo-inspector .inspector-kicker{color:#9ebbc4!important}
+.field-site .demo-canvas{background:#336f79}
+.field-site .inspector-list button:hover{background:#203f4d}
+.field-site .inspector-list button[aria-pressed=true]{background:#24504e;border-color:#65d6bf}
+.field-site .demo-inspector .crash-text{color:#ff8b9b!important}
+.field-site .demo-inspector .pending-text{color:#ffd36c!important}
+
+/* Website-only lifecycle controls remain Field Notes. */
+.field-site .demo-scenario{background:var(--paper);border-color:var(--line)}
+.field-site .demo-scenario p{color:var(--muted)}
+.field-site .demo-scenario .inspector-kicker{color:var(--accent)!important}
+.field-site .stage-track button{background:transparent;color:var(--ink);border-color:var(--line);border-radius:0}
+.field-site .stage-track button[aria-current=step]{background:#ebeefb;border-color:var(--accent);color:var(--accent)}
 .field-site .stage-track span{color:var(--accent)}
-.field-site .workspace-demo .crash-text{color:#b42337!important}
-.field-site .workspace-demo .pending-text{color:#855605!important}
 .field-site .scenario-controls .button{border-radius:0}
 .field-site .scenario-controls .button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 .field-site .scenario-controls .button.secondary{background:transparent;color:var(--ink);border-color:var(--ink)}
