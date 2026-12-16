@@ -115,6 +115,12 @@ with sync_playwright() as p:
     expect(page.locator(".inspector-list button")).to_have_count(8)
     page.wait_for_timeout(1800)
     assert model_loads, model_loads
+    page.evaluate("window.__demoCanvas = document.querySelector(\".demo-canvas canvas\"); window.__demoCameraFitCount = window.__demoCanvas.dataset.cameraFitCount;")
+    assert page.evaluate("Boolean(window.__demoCameraFitCount)"), "initial camera fit was not recorded"
+    grid_height = page.locator(".demo-grid").evaluate("(el) => el.getBoundingClientRect().height")
+    console_height = page.locator(".demo-console").evaluate("(el) => el.getBoundingClientRect().height")
+    assert 340 <= grid_height <= 430, grid_height
+    assert console_height <= 290, console_height
     page.locator(".inspector-list").get_by_role("button", name="api-v1 Running").click()
     expect(page.locator(".demo-inspector h2")).to_have_text("api-v1")
     page.get_by_role("button", name="Next stage").click()
@@ -133,6 +139,8 @@ with sync_playwright() as p:
     expect(page.locator(".demo-canvas canvas")).to_have_attribute("data-active-dismantles", "0", timeout=12000)
     page.get_by_role("button", name="Next stage").click()
     expect(page.locator(".inspector-list button")).to_have_count(8)
+    assert page.evaluate("window.__demoCanvas === document.querySelector(\".demo-canvas canvas\")")
+    assert page.evaluate("window.__demoCanvas.dataset.cameraFitCount === window.__demoCameraFitCount"), "camera refit during Pod lifecycle steps"
     page.get_by_label("Namespace", exact=True).select_option("storefront")
     expect(page.locator(".inspector-list button")).to_have_count(6)
     page.get_by_label("Group by").select_option("namespace")

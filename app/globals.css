@@ -67,3 +67,57 @@
 .console-input{display:flex;align-items:center;gap:10px;background:#091820;border:1px solid #314955;border-top:0;padding:10px 12px;border-radius:0 0 5px 5px}.console-input span{color:#65d6bf;font-family:monospace}.console-input input{flex:1;min-width:0;color:#e1f0f0;background:none;border:0;font:12px ui-monospace,Consolas,monospace;outline-offset:4px}.console-input .button.primary{background:#65d6bf;color:#10232c;border-color:#65d6bf}.stage-track button:disabled,.scenario-controls button:disabled,.console-presets button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:800px){.console-presets{grid-template-columns:repeat(2,minmax(0,1fr))}.demo-console{padding:14px}}
 .console-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}#demo-map,#demo-terminal{scroll-margin-top:80px}
+/* Compact demo workspace: preserve map context without making the page excessively tall. */
+.demo-page{padding-top:22px;padding-bottom:24px}
+.demo-heading{margin-bottom:14px}
+.demo-heading h1{font-size:clamp(27px,3vw,36px)}
+.demo-heading p:not(.eyebrow){margin-top:6px;font-size:13px}
+.demo-grid{grid-template-columns:minmax(0,1fr) 250px;height:clamp(340px,45vh,430px);min-height:340px}
+.demo-canvas{height:100%;min-height:0}
+.demo-inspector{height:100%;min-height:0;overflow-y:auto;padding:12px}
+.demo-inspector h2{font-size:19px}
+.demo-inspector dl{gap:6px;margin:10px 0}
+.inspector-list{padding-top:10px}
+.inspector-list button{padding:6px;margin:3px 0}
+.demo-scenario{padding:8px 12px;gap:6px}
+.demo-scenario h3{font-size:16px}
+.demo-scenario p{font-size:11px;line-height:1.35}
+.scenario-controls{gap:6px}
+.scenario-controls .button{padding:6px 9px;min-height:30px;font-size:11px}
+.stage-track{gap:5px}
+.stage-track button{padding:5px 6px;font-size:9px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-track span{margin-right:5px;font-size:10px}
+.demo-console{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:8px 14px;padding:13px}
+.console-heading{grid-column:1/-1;margin-bottom:0}
+.console-heading .inspector-kicker{margin-bottom:4px}
+.console-heading h3{font-size:17px;margin-bottom:2px}
+.console-heading p:not(.inspector-kicker){font-size:10px;line-height:1.25;margin-top:3px}
+.console-presets{grid-column:1;grid-row:2/span 2;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:34px;align-content:start;gap:6px;margin:0}
+.console-presets button{height:34px;min-height:34px;padding:4px 6px;font-size:10px;line-height:1.1;gap:1px}
+.console-presets code{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;line-height:1;margin-top:0}
+.console-output{grid-column:2;grid-row:2;height:110px;overflow:auto;padding:10px;font-size:11px}
+.console-input{grid-column:2;grid-row:3;padding:6px 8px}
+.console-input .button{padding:6px 10px;min-height:30px;font-size:11px}
+.demo-foot{margin-top:11px;font-size:12px}
+@media(max-width:1000px){
+  .stage-track{grid-auto-flow:column;grid-auto-columns:minmax(112px,1fr);grid-template-columns:none;overflow-x:auto;min-width:0;padding-bottom:4px}
+}
+@media(max-width:800px){
+  .demo-grid{grid-template-columns:1fr;height:auto;min-height:0}
+  .demo-canvas{height:clamp(300px,48vh,390px);min-height:300px}
+  .demo-inspector{height:auto;max-height:250px}
+  .demo-scenario{padding:9px}
+  .demo-console{grid-template-columns:1fr;gap:9px;padding:12px}
+  .console-heading,.console-presets,.console-output,.console-input{grid-column:1;grid-row:auto}
+  .console-presets{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:38px}
+  .console-presets button{height:38px;min-height:38px}
+  .console-output{height:120px}
+}
+@media(max-width:440px){
+  .demo-page{padding-top:14px;padding-bottom:18px}
+  .demo-heading{gap:10px}
+  .demo-canvas{height:300px;min-height:300px}
+  .demo-inspector{max-height:220px}
+  .console-heading{gap:8px}
+  .console-heading .button{padding:7px 9px;font-size:11px}
+}

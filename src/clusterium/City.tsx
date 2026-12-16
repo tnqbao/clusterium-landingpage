@@ -4,7 +4,7 @@ import { publicPath } from "./public-path";
 
 import { AVENUE_HALF_WIDTH, STREET_HALF_WIDTH, streetSurfaces } from './city-streets';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -50,8 +50,21 @@ export interface CityProps {
   assetStyle?: AssetStyle;
   presentation?: "blueprint";
   autoOrbit?: boolean;
+  // Opt-in for demos that must commit the Three.js frame before the step UI paints.
+  syncScene?: boolean;
 }
 
+function useSceneEffect(sync: boolean, effect: React.EffectCallback, dependencies: React.DependencyList) {
+  const effectDependencies = [...dependencies, sync];
+  useLayoutEffect(() => {
+    if (!sync) return;
+    return effect();
+  }, effectDependencies);
+  useEffect(() => {
+    if (sync) return;
+    return effect();
+  }, effectDependencies);
+}
 const GROUND_Y = 1.615;
 const ROAD_Y = 1.72;
 const MAX_TREES = 180;
@@ -349,7 +362,7 @@ const componentAssets: Readonly<Record<string, string>> = {
   'kube-apiserver': 'kube-apiserver', etcd: 'etcd-vault',
 };
 
-export default function City({ entities, selected, onSelect, filterKey, preferredMode, resourceKind = "pod", systemPods = EMPTY_SYSTEM_PODS, observations, podStarts, podEnds, displayScope, telemetryLive = false, showTraffic = true, language = "en", baseline = 0, assetStyle = "detailed", presentation, autoOrbit = false }: CityProps): React.ReactElement {
+export default function City({ entities, selected, onSelect, filterKey, preferredMode, resourceKind = "pod", systemPods = EMPTY_SYSTEM_PODS, observations, podStarts, podEnds, displayScope, telemetryLive = false, showTraffic = true, language = "en", baseline = 0, assetStyle = "detailed", presentation, autoOrbit = false, syncScene = false }: CityProps): React.ReactElement {
   const t = (label: string) => mapText(language, label);
   const groupMode = groupModeForResource(resourceKind, preferredMode);
 
@@ -549,8 +562,8 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
     }
   }, []);
 
-  // Initialize Three.js renderer, scene, controls, and clean unmount disposal once.
-  useEffect(() => {
+  // In demo mode, initialize before the first paint so scene reconciliation can run atomically.
+  useSceneEffect(syncScene, () => {
     const host = hostRef.current;
     if (!host) return;
 
@@ -766,6 +779,9 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
         const w = host.clientWidth;
         const h = host.clientHeight;
         if (!w || !h) return false;
+        renderer.domElement.dataset.cameraFitCount = String(
+          Number(renderer.domElement.dataset.cameraFitCount ?? 0) + 1,
+        );
 
         const b = engine.bounds;
         const target = new THREE.Vector3((b.west + b.east) / 2, GROUND_Y, (b.north + b.south) / 2);
@@ -1045,8 +1061,9 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
     engineRef.current?.requestFrame();
   }, [reducedMotion, paused, language, isMobile]);
 
-  // Reconcile land, decorative streets, and Pod buildings.
-  useEffect(() => {
+  // Demo mode reconciles the Three.js scene before the new lifecycle step paints.
+  // Live Clusterium keeps the existing passive scheduling path.
+  useSceneEffect(syncScene, () => {
     const engine = engineRef.current;
     if (!engine || engine.disposed) return;
 
@@ -1072,10 +1089,9 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
       return frustum?.intersectsSphere(lot);
     };
 
-    // A previously absent holding area may appear outside the fitted camera.
-    // Don't move the camera if the user has already panned or zoomed.
+    // The demo keeps framing fixed while Pods enter or leave the unscheduled holding area.
     const hasUnscheduled = layout.islands.some((island) => island.key === 'virtual:unscheduled');
-    if (!engine.manuallyZoomed && hasUnscheduled !== engine.hasUnscheduled) {
+    if (!syncScene && !engine.manuallyZoomed && hasUnscheduled !== engine.hasUnscheduled) {
       engine.initialFitDone = false;
     }
     engine.hasUnscheduled = hasUnscheduled;

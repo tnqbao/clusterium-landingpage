@@ -85,7 +85,7 @@ export function DemoWorkspace() {
         <span className="sample-status"><i/> SAMPLE DATA</span>
       </div>
       <div className="demo-grid">
-        <div id="demo-map" className="demo-canvas" aria-label="3D topology map"><City entities={visible} preferredMode={groupMode} selected={selectedEntity?.uid ?? null} onSelect={setSelected} assetStyle={style} resourceKind="pod" filterKey={namespace+"|"+node} baseline={baseline} podStarts={starts} podEnds={ends} telemetryLive={true} showTraffic={false}/></div>
+        <div id="demo-map" className="demo-canvas" aria-label="3D topology map"><City entities={visible} preferredMode={groupMode} selected={selectedEntity?.uid ?? null} onSelect={setSelected} assetStyle={style} resourceKind="pod" filterKey={namespace+"|"+node} baseline={baseline} podStarts={starts} podEnds={ends} telemetryLive={true} showTraffic={false} syncScene={true}/></div>
         <aside className="demo-inspector" aria-label="Resource inspector">
           <p className="inspector-kicker">INSPECTOR / SAMPLE</p>
           {selectedEntity ? <>
