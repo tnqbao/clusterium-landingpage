@@ -1,5 +1,5 @@
 export const repository = "https://github.com/tnqbao/clusterium";
-export const version = "v1.1.4";
+export const version = "v1.1.5";
 export const release = repository + "/releases/tag/" + version;
 export const docs = repository + "/blob/" + version + "/docs/";
 export const download = repository + "/releases/download/" + version + "/";
