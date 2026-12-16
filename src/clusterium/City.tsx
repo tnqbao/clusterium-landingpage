@@ -362,12 +362,11 @@ export default function City({ entities, selected, onSelect, filterKey, preferre
   // Leave enough space for node names when the role text is wider.
   const stackIslandRole = isMobile || language === 'vi';
 
-  const memoryRef = useRef<LayoutMemory | null>(null);
-  if (!memoryRef.current) memoryRef.current = new LayoutMemory();
+  const layoutMemory = useMemo(() => new LayoutMemory(), [baseline]);
 
   const layout: CityLayoutResult = useMemo(
-    () => computeResourceMap(entities, selected, preferredMode, memoryRef.current!, resourceKind, assetStyle),
-    [entities, selected, preferredMode, resourceKind, assetStyle],
+    () => computeResourceMap(entities, selected, preferredMode, layoutMemory, resourceKind, assetStyle),
+    [entities, selected, preferredMode, resourceKind, assetStyle, layoutMemory],
   );
 
   const controlPlaneIslands = useMemo(() => new Set(

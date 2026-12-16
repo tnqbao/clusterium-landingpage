@@ -59,3 +59,11 @@
 .stage-track{grid-template-columns:repeat(7,minmax(0,1fr))}
 @media(max-width:1000px){.stage-track{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.stage-track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.demo-console{padding:20px;background:#10232c;color:#e1f0f0;border-top:1px solid #314955;min-width:0}
+.console-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.console-heading h3{font-size:21px;margin:0 0 5px}.console-heading p:not(.inspector-kicker){font-size:12px;color:#b7d0d6}.console-heading .button.secondary{color:#cce0e6;border-color:#526973;background:transparent}
+.console-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:14px}.console-presets button{text-align:left;min-width:0;border:1px solid #36505b;background:#1b3541;border-radius:4px;color:#e1f0f0;padding:9px;font-size:12px;font-weight:650}.console-presets button:hover{border-color:#65d6bf}.console-presets code{display:block;white-space:normal;overflow-wrap:anywhere;color:#a5c9c8;font-size:10px;font-weight:400;margin-top:4px}
+.console-output{height:230px;overflow:auto;background:#091820;border:1px solid #314955;border-radius:5px 5px 0 0;padding:14px;font:12px/1.6 ui-monospace,Consolas,monospace}.console-output p{color:#9ebbc4}.console-command{color:#65d6bf;overflow-wrap:anywhere;margin-top:8px}.console-output pre{white-space:pre;overflow-x:auto;margin:4px 0 10px;color:#d7e9eb;font:inherit}
+.console-input{display:flex;align-items:center;gap:10px;background:#091820;border:1px solid #314955;border-top:0;padding:10px 12px;border-radius:0 0 5px 5px}.console-input span{color:#65d6bf;font-family:monospace}.console-input input{flex:1;min-width:0;color:#e1f0f0;background:none;border:0;font:12px ui-monospace,Consolas,monospace;outline-offset:4px}.console-input .button.primary{background:#65d6bf;color:#10232c;border-color:#65d6bf}.stage-track button:disabled,.scenario-controls button:disabled,.console-presets button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:800px){.console-presets{grid-template-columns:repeat(2,minmax(0,1fr))}.demo-console{padding:14px}}
+.console-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}#demo-map,#demo-terminal{scroll-margin-top:80px}

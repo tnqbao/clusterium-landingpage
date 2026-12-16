@@ -14,11 +14,11 @@ const pod = (name: string, nodeName: string, namespace: string, asset: string, c
   phase: "Running", ready: true, host_network: false, terminating: false, created,
   asset: { asset_id: asset, category, matched_rule: "demo-fixture", evidence: "simulated", classification_source: "asset_hint", confidence: 1, product },
 });
-export function demoEntities(stage: Stage): Entity[] {
+export function demoEntities(stage: Stage, scenario: "failure" | "restart" = "failure"): Entity[] {
   const old = pod("api-v1", "worker-east", "storefront", "application-urban-small", "application");
   const replacement = pod("api-v2", "worker-east", "storefront", "application-urban-small", "application");
-  if (stage >= 1) { old.ready = false; old.pod_failure = "CrashLoopBackOff"; }
-  if (stage === 5) old.terminating = true;
+  if (stage >= 1 && scenario === "failure") { old.ready = false; old.pod_failure = "CrashLoopBackOff"; }
+  if (stage === 5) { old.terminating = true; old.ready = false; }
   if (stage <= 3) { replacement.phase = "Pending"; replacement.ready = false; }
   if (stage === 2) delete replacement.node_name;
   return [
