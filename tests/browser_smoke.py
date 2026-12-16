@@ -17,8 +17,8 @@ with sync_playwright() as p:
     page.on("websocket", lambda ws: sockets.append(ws.url))
     page.goto(BASE, wait_until="networkidle")
     expect(page.get_by_role("heading", level=1)).to_contain_text("Kubernetes")
-    expect(page.locator(".field-brand span")).to_have_text("V1.1.2")
-    expect(page.locator(".command code").first).to_contain_text("clusterium-1.1.2.tgz")
+    expect(page.locator(".field-brand span")).to_have_text("V1.1.3")
+    expect(page.locator(".command code").first).to_contain_text("clusterium-1.1.3.tgz")
     assert not page.get_by_text("Trusted by", exact=False).count()
     expect(page.locator("header .github-link svg path")).to_have_count(1)
     assert page.locator("header .github-link").get_attribute("href") == "https://github.com/tnqbao/clusterium"
