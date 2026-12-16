@@ -74,8 +74,8 @@ export function DemoWorkspace() {
   function reset() {
     dispatch({type:"reset"});setSelected(null);setGroupMode("node");setNamespace("");setNode("");setStyle("detailed");
   }
-  return <main className="demo-page container">
-    <div className="demo-heading"><div><p className="eyebrow">Interactive workspace</p><h1>Explore a sample cluster</h1><p>Local simulated data. No Kubernetes connection, credentials, or live telemetry. Try the kubectl playground below the map.</p></div><a className="button secondary" href="#demo-terminal">Open kubectl terminal ↓</a></div>
+  return <main className="demo-page field-container">
+    <div className="demo-heading"><div><p className="field-kicker">INTERACTIVE WORKSPACE / 01</p><h1>Explore a sample cluster</h1><p>Local simulated data. No Kubernetes connection, credentials, or live telemetry. Try the kubectl playground below the map.</p></div><a className="field-button outline" href="#demo-terminal">Open kubectl terminal ↓</a></div>
     <section className="workspace-demo" aria-label="Simulated cluster workspace">
       <div className="demo-toolbar">
         <label>Group by <select aria-label="Group by" value={groupMode} onChange={e => {setGroupMode(e.target.value as GroupMode);setSelected(null);dispatch({type:"scope"});}}><option value="node">Node</option><option value="namespace">Namespace</option></select></label>
@@ -85,7 +85,7 @@ export function DemoWorkspace() {
         <span className="sample-status"><i/> SAMPLE DATA</span>
       </div>
       <div className="demo-grid">
-        <div id="demo-map" className="demo-canvas" aria-label="3D topology map"><City entities={visible} preferredMode={groupMode} selected={selectedEntity?.uid ?? null} onSelect={setSelected} assetStyle={style} resourceKind="pod" filterKey={namespace+"|"+node} baseline={baseline} podStarts={starts} podEnds={ends} telemetryLive={true} showTraffic={false} syncScene={true}/></div>
+        <div id="demo-map" className="demo-canvas" aria-label="3D topology map"><City entities={visible} preferredMode={groupMode} selected={selectedEntity?.uid ?? null} onSelect={setSelected} assetStyle={style} resourceKind="pod" filterKey={namespace+"|"+node} baseline={baseline} podStarts={starts} podEnds={ends} telemetryLive={true} showTraffic={false} syncScene={true} presentation="blueprint"/></div>
         <aside className="demo-inspector" aria-label="Resource inspector">
           <p className="inspector-kicker">INSPECTOR / SAMPLE</p>
           {selectedEntity ? <>

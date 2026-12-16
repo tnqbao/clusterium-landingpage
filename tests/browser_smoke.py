@@ -110,7 +110,9 @@ with sync_playwright() as p:
     page.get_by_role("link", name="Launch demo").click()
     expect(page.get_by_role("heading", level=1)).to_contain_text("sample cluster")
     page.locator(".demo-canvas canvas").wait_for(timeout=30000)
-    expect(page.locator(".demo-canvas > div").first).to_have_css("background-color", "rgb(216, 237, 240)")
+    expect(page.locator(".demo-canvas")).to_have_css("background-color", "rgb(36, 70, 217)")
+    expect(page.locator(".field-site")).to_have_css("background-color", "rgb(246, 245, 238)")
+    expect(page.locator("header nav a[aria-current=page]")).to_have_text("Demo")
     page.wait_for_function("document.querySelector('.demo-canvas canvas').width > 100")
     expect(page.locator(".inspector-list button")).to_have_count(8)
     page.wait_for_timeout(1800)
@@ -187,6 +189,13 @@ with sync_playwright() as p:
     for width in (1440, 1024, 768, 390, 320):
         page.set_viewport_size({"width": width, "height": 900})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Demo overflow at {width}"
+    page.get_by_role("navigation", name="Main navigation").get_by_role("link", name="Docs").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Run Clusterium.")
+    expect(page.locator("header nav a[aria-current=page]")).to_have_text("Docs")
+    expect(page.locator(".field-site")).to_have_css("background-color", "rgb(246, 245, 238)")
+    for width in (1440, 768, 390, 320):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Docs overflow at {width}"
     assert not errors, errors
     assert not external, external
     assert not sockets, sockets
